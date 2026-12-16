@@ -1,0 +1,37 @@
+// Versi web (dipasang di Home Screen). Memakai IndexedDB agar foto muat.
+import type { Place } from './types';
+
+let ready: Promise<IDBDatabase> | null = null;
+
+function open() {
+  ready ??= new Promise<IDBDatabase>((resolve, reject) => {
+    const req = indexedDB.open('jalanyuk', 1);
+    req.onupgradeneeded = () => req.result.createObjectStore('places', { keyPath: 'id' });
+    req.onsuccess = () => {
+      // minta browser tidak membersihkan data secara otomatis
+      navigator.storage?.persist?.().catch(() => {});
+      resolve(req.result);
+    };
+    req.onerror = () => reject(req.error);
+  }).catch((e) => {
+    ready = null;
+    throw e;
+  });
+  return ready;
+}
+
+/** Satu transaksi: semua berhasil atau tidak sama sekali. */
+async function run<T>(mode: IDBTransactionMode, work: (s: IDBObjectStore) => IDBRequest<T> | void) {
+  const db = await open();
+  return new Promise<T>((resolve, reject) => {
+    const tx = db.transaction('places', mode);
+    const req = work(tx.objectStore('places'));
+    tx.oncomplete = () => resolve((req ? req.result : undefined) as T);
+    tx.onabort = tx.onerror = () => reject(tx.error);
+  });
+}
+
+export const loadPlaces = () => run<Place[]>('readonly', (s) => s.getAll());
+export const savePlaces = (places: Place[]) => run<void>('readwrite', (s) => places.forEach((p) => s.put(p)));
+export const savePlace = (p: Place) => savePlaces([p]);
+export const removePlace = (id: string) => run<void>('readwrite', (s) => void s.delete(id));

@@ -1,0 +1,81 @@
+import assert from 'node:assert/strict';
+import { DatabaseSync } from 'node:sqlite';
+import { test } from 'node:test';
+import {
+  buildPlace, emptyInput, formatRupiah, normalizeUrl, parseBackup, parseBudget,
+  queryPlaces, setVisited, stats, toInput, validate, type Query,
+} from '../src/lib/logic.ts';
+import { deletePlace, migrate, selectPlaces, upsertPlace, type Db } from '../src/lib/sql.ts';
+
+const make = (name: string, extra = {}, day = 1) =>
+  buildPlace({ ...emptyInput(), name, category_id: 'cafe', ...extra }, name, new Date(2026, 0, day));
+const q: Query = { text: '', status: null, category: null, priority: null, sort: 'recent' };
+const names = (p: { name: string }[]) => p.map((x) => x.name);
+
+test('validasi form', () => {
+  assert.deepEqual(Object.keys(validate(emptyInput())).sort(), ['category_id', 'name']);
+  const bad = { ...emptyInput(), name: 'x', category_id: 'cafe', maps_url: 'bukan link', budget: '-5' };
+  assert.deepEqual(Object.keys(validate(bad)).sort(), ['budget', 'maps_url']);
+});
+
+test('url dan budget', () => {
+  assert.equal(normalizeUrl('maps.app.goo.gl/abc'), 'https://maps.app.goo.gl/abc');
+  assert.equal(normalizeUrl('javascript:alert(1)'), null);
+  assert.equal(normalizeUrl('  '), '');
+  assert.equal(parseBudget('Rp 150.000'), 150000);
+  assert.equal(parseBudget(''), null);
+  assert.ok(Number.isNaN(parseBudget('1,5')));
+  assert.equal(formatRupiah(1500000), 'Rp 1.500.000');
+});
+
+test('cari, filter, urutkan', () => {
+  const list = [
+    make('beta', { city: 'Bandung', priority: 'Low' }, 1),
+    make('Alpha', { priority: 'High', planned_date: '2026-05-01' }, 2),
+    make('Gamma', { category_id: 'nature' }, 3),
+  ];
+  assert.deepEqual(names(queryPlaces(list, q)), ['Gamma', 'Alpha', 'beta']);
+  assert.deepEqual(names(queryPlaces(list, { ...q, sort: 'az' })), ['Alpha', 'beta', 'Gamma']);
+  assert.deepEqual(names(queryPlaces(list, { ...q, sort: 'priority' })), ['Alpha', 'Gamma', 'beta']);
+  assert.equal(queryPlaces(list, { ...q, sort: 'planned' })[0].name, 'Alpha');
+  assert.deepEqual(names(queryPlaces(list, { ...q, text: 'BANDUNG' })), ['beta']);
+  assert.deepEqual(names(queryPlaces(list, { ...q, text: 'nature' })), ['Gamma']);
+  assert.deepEqual(names(queryPlaces(list, { ...q, priority: 'High' })), ['Alpha']);
+});
+
+test('status kunjungan dan edit', () => {
+  const visited = setVisited(make('a'), true, new Date(2026, 11, 16));
+  assert.equal(visited.visited_date, '2026-12-16');
+  assert.deepEqual(stats([visited, make('b')]), { total: 2, visited: 1, want: 1 });
+  const edited = buildPlace({ ...toInput(visited), name: 'A2' }, visited.id, new Date(), visited);
+  assert.equal(edited.status, 'visited');
+  assert.equal(edited.created_at, visited.created_at);
+  assert.equal(setVisited(visited, false, new Date()).visited_date, '');
+});
+
+test('SQL: simpan, ubah, hapus di SQLite asli', async () => {
+  const raw = new DatabaseSync(':memory:');
+  const db: Db = {
+    execAsync: async (s) => raw.exec(s),
+    runAsync: async (s, p) => raw.prepare(s).run(...p),
+    getAllAsync: async <T>(s: string) => raw.prepare(s).all() as T[],
+  };
+  await migrate(db);
+  await migrate(db);
+  const p = make("Kopi 'Toko'", { budget: '25000' });
+  await upsertPlace(db, p);
+  await upsertPlace(db, { ...p, name: 'Baru' });
+  const rows = await selectPlaces(db);
+  assert.deepEqual({ ...rows[0] }, { ...p, name: 'Baru' });
+  assert.equal(rows.length, 1);
+  await deletePlace(db, p.id);
+  assert.equal((await selectPlaces(db)).length, 0);
+});
+
+test('backup', () => {
+  const p = make('a', { maps_url: 'https://maps.google.com/x' });
+  const text = JSON.stringify({ app: 'jalanyuk', version: 1, places: [p], photos: {} });
+  assert.deepEqual(parseBackup(text).places, [p]);
+  assert.throws(() => parseBackup('halo'));
+  assert.throws(() => parseBackup('{"app":"lain"}'));
+});
