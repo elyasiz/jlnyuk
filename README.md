@@ -1,4 +1,4 @@
-# JalanYuk
+# listmain!
 
 Aplikasi wishlist tempat (Android & iOS), dibuat dengan Expo / React Native sesuai PRD v1.0.
 Data disimpan lokal di perangkat (SQLite), tanpa akun dan tanpa server.
@@ -15,7 +15,7 @@ Project ini memakai Expo SDK 58. Bila Expo Go menyatakan versinya tidak cocok, p
 
 ## Memasang di iPhone (gratis, tanpa akun Apple)
 
-1. `npm run build:web` membuat folder `dist/` (atau pakai `jalanyuk-web.zip` yang sudah jadi).
+1. `npm run build:web` membuat folder `dist/` (atau pakai `listmain-web.zip` yang sudah jadi).
 2. Deploy ke Vercel dengan mengimpor repo ini (pengaturannya sudah ada di `vercel.json`), atau unggah `dist/` ke hosting statis HTTPS lain di alamat utama (bukan subfolder).
 3. Buka alamatnya di Safari, tekan Share, lalu **Add to Home Screen**.
 

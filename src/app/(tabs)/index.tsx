@@ -25,7 +25,7 @@ export default function Home() {
     <View style={{ flex: 1 }}>
       <ScrollView contentContainerStyle={{ padding: 16, paddingTop: insets.top + 16, paddingBottom: 100, gap: 16 }} keyboardShouldPersistTaps="handled">
         <View>
-          <T muted size={14}>JalanYuk</T>
+          <T muted size={14}>listmain!</T>
           <T semi size={24}>Ready for your next adventure?</T>
         </View>
 

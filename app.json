@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "JalanYuk",
+    "name": "listmain!",
     "slug": "jalanyuk",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -33,7 +33,7 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "JalanYuk membutuhkan akses foto untuk menambahkan gambar tempat.",
+          "photosPermission": "listmain! membutuhkan akses foto untuk menambahkan gambar tempat.",
           "cameraPermission": false,
           "microphonePermission": false
         }

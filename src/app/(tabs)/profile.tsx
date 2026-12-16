@@ -28,7 +28,7 @@ export default function Profile() {
   };
 
   const onExport = () =>
-    run(async () => shareText(`jalanyuk-backup-${toDateString(new Date())}.json`, await exportBackup()), 'Export failed');
+    run(async () => shareText(`listmain-backup-${toDateString(new Date())}.json`, await exportBackup()), 'Export failed');
 
   const onImport = () =>
     run(async () => {
@@ -51,7 +51,7 @@ export default function Profile() {
       </View>
       <View style={card}>
         <T semi size={17}>About</T>
-        <T>JalanYuk {Constants.expoConfig?.version}</T>
+        <T>listmain! {Constants.expoConfig?.version}</T>
         <T muted size={13}>Never forget a place you want to visit.</T>
       </View>
     </ScrollView>

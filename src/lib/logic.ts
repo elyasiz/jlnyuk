@@ -137,7 +137,7 @@ export interface Backup {
 }
 
 export function parseBackup(text: string): Backup {
-  const bad = new Error('This file is not a valid JalanYuk backup.');
+  const bad = new Error('This file is not a valid listmain! backup.');
   let data: any;
   try {
     data = JSON.parse(text);
