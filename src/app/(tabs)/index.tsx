@@ -14,7 +14,7 @@ const openList = (params: { category?: string; status?: string; q?: string }) =>
   router.navigate({ pathname: '/places', params: { ...params, t: String(Date.now()) } });
 
 export default function Home() {
-  const { places } = useStore();
+  const { places, group, offline } = useStore();
   const [text, setText] = useState('');
   const insets = useSafeAreaInsets();
   const s = stats(places);
@@ -27,6 +27,9 @@ export default function Home() {
         <View>
           <T muted size={14}>listmain!</T>
           <T semi size={24}>Ready for your next adventure?</T>
+          {!!group && (
+            <T muted size={13}>{offline ? 'Offline · showing the last saved shared list' : `Shared list · ${group}`}</T>
+          )}
         </View>
 
         <View style={{ flexDirection: 'row', backgroundColor: colors.navy, borderRadius: 18, paddingVertical: 16 }}>

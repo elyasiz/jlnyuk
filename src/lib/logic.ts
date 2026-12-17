@@ -136,6 +136,31 @@ export interface Backup {
   photos: Record<string, string>; // photo_path -> base64
 }
 
+/** Merapikan data dari luar (backup atau server). null bila tidak layak. */
+export function cleanPlace(p: any): Place | null {
+  if (typeof p?.id !== 'string' || !p.id || typeof p.name !== 'string' || !p.name.trim()) return null;
+  const str = (v: unknown) => (typeof v === 'string' ? v : '');
+  const date = (v: unknown) => (/^\d{4}-\d{2}-\d{2}$/.test(str(v)) ? str(v) : '');
+  return {
+    id: p.id,
+    name: p.name.trim(),
+    category_id: categoryOf(str(p.category_id)).id,
+    address: str(p.address),
+    city: str(p.city),
+    maps_url: normalizeUrl(str(p.maps_url)) ?? '',
+    notes: str(p.notes),
+    photo_path: str(p.photo_path),
+    priority: p.priority === 'High' || p.priority === 'Low' ? p.priority : 'Medium',
+    status: p.status === 'visited' ? 'visited' : 'want',
+    planned_date: date(p.planned_date),
+    visited_date: date(p.visited_date),
+    estimated_budget:
+      typeof p.estimated_budget === 'number' && p.estimated_budget >= 0 ? p.estimated_budget : null,
+    created_at: str(p.created_at) || new Date().toISOString(),
+    updated_at: str(p.updated_at) || new Date().toISOString(),
+  };
+}
+
 export function parseBackup(text: string): Backup {
   const bad = new Error('This file is not a valid listmain! backup.');
   let data: any;
@@ -145,28 +170,10 @@ export function parseBackup(text: string): Backup {
     throw bad;
   }
   if (data?.app !== 'jalanyuk' || data.version !== 1 || !Array.isArray(data.places)) throw bad;
-  const places: Place[] = data.places.map((p: any) => {
-    if (typeof p?.id !== 'string' || !p.id || typeof p.name !== 'string' || !p.name.trim()) throw bad;
-    const str = (v: unknown) => (typeof v === 'string' ? v : '');
-    const date = (v: unknown) => (/^\d{4}-\d{2}-\d{2}$/.test(str(v)) ? str(v) : '');
-    return {
-      id: p.id,
-      name: p.name.trim(),
-      category_id: categoryOf(str(p.category_id)).id,
-      address: str(p.address),
-      city: str(p.city),
-      maps_url: normalizeUrl(str(p.maps_url)) ?? '',
-      notes: str(p.notes),
-      photo_path: str(p.photo_path),
-      priority: p.priority in RANK ? p.priority : 'Medium',
-      status: p.status === 'visited' ? 'visited' : 'want',
-      planned_date: date(p.planned_date),
-      visited_date: date(p.visited_date),
-      estimated_budget:
-        typeof p.estimated_budget === 'number' && p.estimated_budget >= 0 ? p.estimated_budget : null,
-      created_at: str(p.created_at) || new Date().toISOString(),
-      updated_at: str(p.updated_at) || new Date().toISOString(),
-    };
+  const places: Place[] = data.places.map((p: unknown) => {
+    const place = cleanPlace(p);
+    if (!place) throw bad;
+    return place;
   });
   return { app: 'jalanyuk', version: 1, places, photos: data.photos ?? {} };
 }

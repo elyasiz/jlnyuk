@@ -1,7 +1,7 @@
 # listmain!
 
 Aplikasi wishlist tempat (Android & iOS), dibuat dengan Expo / React Native sesuai PRD v1.0.
-Data disimpan lokal di perangkat (SQLite), tanpa akun dan tanpa server.
+Data disimpan lokal di perangkat, tanpa akun. Daftar bersama (opsional) memakai Supabase.
 
 ## Menjalankan
 
@@ -20,6 +20,18 @@ Project ini memakai Expo SDK 58. Bila Expo Go menyatakan versinya tidak cocok, p
 3. Buka alamatnya di Safari, tekan Share, lalu **Add to Home Screen**.
 
 Data tersimpan di HP (IndexedDB), terpisah untuk tiap alamat web. Lakukan Export backup secara berkala.
+
+## Daftar bersama (Supabase)
+
+1. Buat project di https://supabase.com, lalu jalankan seluruh isi `supabase/schema.sql` di **SQL Editor**.
+2. Di Vercel > Settings > Environment Variables, isi:
+   - `EXPO_PUBLIC_SUPABASE_URL` = Project URL (`https://xxxx.supabase.co`)
+   - `EXPO_PUBLIC_SUPABASE_KEY` = publishable key (`sb_publishable_...`). Jangan pakai secret / service_role key.
+3. Redeploy. Lalu di aplikasi: Profile > Shared List.
+
+Tanpa kedua variabel itu aplikasi tetap jalan dengan daftar pribadi saja.
+Siapa pun yang memegang kode undangan bisa melihat, mengubah, dan menghapus isi daftar.
+Bila dua orang mengubah tempat yang sama, simpanan terakhir yang dipakai.
 
 ## Membuat APK Android
 

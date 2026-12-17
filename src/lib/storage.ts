@@ -8,6 +8,7 @@ function open() {
   ready ??= (async () => {
     const db = await SQLite.openDatabaseAsync('jalanyuk.db');
     await migrate(db as unknown as Db);
+    await db.execAsync('CREATE TABLE IF NOT EXISTS kv (key TEXT PRIMARY KEY, value TEXT NOT NULL)');
     return db;
   })().catch((e) => {
     ready = null; // boleh dicoba lagi
@@ -26,4 +27,12 @@ export async function savePlaces(places: Place[]) {
   await db.withExclusiveTransactionAsync(async (tx) => {
     for (const p of places) await upsertPlace(tx as unknown as Db, p);
   });
+}
+
+export async function getItem(key: string) {
+  const row = await (await open()).getFirstAsync<{ value: string }>('SELECT value FROM kv WHERE key = ?', [key]);
+  return row?.value ?? null;
+}
+export async function setItem(key: string, value: string) {
+  await (await open()).runAsync('INSERT OR REPLACE INTO kv (key, value) VALUES (?, ?)', [key, value]);
 }

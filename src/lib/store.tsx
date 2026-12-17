@@ -1,6 +1,9 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { AppState } from 'react-native';
 import { buildPlace, parseBackup, setVisited, type Backup } from './logic';
 import { deletePhoto, readPhoto, restorePhoto } from './photos';
+import { rpc, sharingAvailable } from './remote';
+import { normalizeCode, sharedList } from './shared';
 import * as storage from './storage';
 import type { Place, PlaceInput } from './types';
 
@@ -15,9 +18,18 @@ interface Store {
   remove(id: string): Promise<void>;
   exportBackup(): Promise<string>;
   importBackup(text: string): Promise<number>;
+  /** Kode daftar bersama, atau '' untuk daftar pribadi. */
+  group: string;
+  offline: boolean;
+  createGroup(upload: boolean): Promise<void>;
+  joinGroup(code: string, upload: boolean): Promise<void>;
+  leaveGroup(): Promise<void>;
+  personalCount(): Promise<number>;
 }
 
 const Context = createContext<Store | null>(null);
+const listFor = (code: string) =>
+  sharedList(code, { rpc, getItem: storage.getItem, setItem: storage.setItem, readPhoto, restorePhoto });
 const newId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 
 export function StoreProvider({ children }: { children: ReactNode }) {
@@ -25,9 +37,33 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
+  const [group, setGroup] = useState('');
+  const [offline, setOffline] = useState(false);
+  // hasil muat yang sudah usang (mis. setelah pindah daftar atau menyimpan) diabaikan
+  const version = useRef(0);
+  const repo = useRef<ReturnType<typeof listFor> | null>(null);
+
   const reload = useCallback(async () => {
+    const mine = ++version.current;
     try {
-      setPlaces(await storage.loadPlaces());
+      const code = sharingAvailable ? ((await storage.getItem('group')) ?? '') : '';
+      if (code && repo.current === null) repo.current = listFor(code);
+      let next: Place[];
+      let failed = false;
+      if (repo.current) {
+        try {
+          next = await repo.current.load();
+        } catch {
+          next = await repo.current.cached();
+          failed = true;
+        }
+      } else {
+        next = await storage.loadPlaces();
+      }
+      if (mine !== version.current) return;
+      setGroup(code);
+      setOffline(failed);
+      setPlaces(next);
       setError('');
     } catch {
       setError('Could not load your places.');
@@ -40,14 +76,43 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     reload();
   }, [reload]);
 
+  // ambil perubahan dari anggota lain
+  useEffect(() => {
+    if (!group) return;
+    const timer = setInterval(reload, 30000);
+    const sub = AppState.addEventListener('change', (state) => state === 'active' && reload());
+    return () => {
+      clearInterval(timer);
+      sub.remove();
+    };
+  }, [group, reload]);
+
   const value = useMemo<Store>(() => {
     const find = (id: string) => {
       const p = places.find((x) => x.id === id);
       if (!p) throw new Error('Place not found');
       return p;
     };
+    const saveAll = async (list: Place[]) => {
+      if (repo.current) await repo.current.save(list);
+      else await storage.savePlaces(list);
+      version.current++;
+    };
+    const switchTo = async (code: string, upload: boolean) => {
+      const next = code ? listFor(code) : null;
+      if (next) {
+        await next.load(); // gagal di sini bila kode salah
+        if (upload) await next.save(await storage.loadPlaces());
+      }
+      await storage.setItem('group', code);
+      repo.current = next;
+      version.current++;
+      setPlaces([]);
+      setGroup(code);
+      await reload();
+    };
     const put = async (p: Place) => {
-      await storage.savePlace(p);
+      await saveAll([p]);
       setPlaces((all) => [...all.filter((x) => x.id !== p.id), p]);
     };
     return {
@@ -64,7 +129,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       mark: (id, visited) => put(setVisited(find(id), visited, new Date())),
       async remove(id) {
         const { photo_path } = find(id);
-        await storage.removePlace(id);
+        if (repo.current) await repo.current.remove(id);
+        else await storage.removePlace(id);
+        version.current++;
         setPlaces((all) => all.filter((x) => x.id !== id));
         deletePhoto(photo_path);
       },
@@ -89,7 +156,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
             if (photo_path) written.push(photo_path);
             incoming.push({ ...p, photo_path });
           }
-          await storage.savePlaces(incoming);
+          await saveAll(incoming);
           const replaced = places.filter((p) => incoming.some((i) => i.id === p.id));
           replaced.forEach((p) => deletePhoto(p.photo_path));
           await reload();
@@ -99,8 +166,18 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           throw e;
         }
       },
+      group,
+      offline,
+      createGroup: async (upload) => switchTo(await rpc<string>('lm_create_group'), upload),
+      async joinGroup(raw, upload) {
+        const code = normalizeCode(raw);
+        if (!code) throw new Error('The code has 12 characters, like 1A2B-3C4D-5E6F.');
+        await switchTo(code, upload);
+      },
+      leaveGroup: () => switchTo('', false),
+      personalCount: async () => (await storage.loadPlaces()).length,
     };
-  }, [places, loading, error, reload]);
+  }, [places, loading, error, reload, group, offline]);
 
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }
