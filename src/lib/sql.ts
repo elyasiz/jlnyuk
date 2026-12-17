@@ -9,7 +9,7 @@ export interface Db {
 }
 
 const COLUMNS = [
-  'id', 'name', 'category_id', 'address', 'city', 'maps_url', 'notes', 'photo_path',
+  'id', 'name', 'category_id', 'address', 'city', 'maps_url', 'notes', 'photo_path', 'memories',
   'priority', 'status', 'planned_date', 'visited_date', 'estimated_budget', 'created_at', 'updated_at',
 ] as const;
 
@@ -28,6 +28,11 @@ export async function migrate(db: Db) {
       created_at TEXT NOT NULL, updated_at TEXT NOT NULL
     );
   `);
+  // database dari versi sebelumnya belum punya kolom ini
+  const columns = await db.getAllAsync<{ name: string }>('PRAGMA table_info(places)');
+  if (!columns.some((c) => c.name === 'memories')) {
+    await db.execAsync("ALTER TABLE places ADD COLUMN memories TEXT NOT NULL DEFAULT '[]'");
+  }
   for (const c of CATEGORIES) {
     await db.runAsync('INSERT OR IGNORE INTO categories VALUES (?, ?, ?, ?)', [
       c.id, c.name, c.icon, new Date().toISOString(),
@@ -35,14 +40,17 @@ export async function migrate(db: Db) {
   }
 }
 
-export const selectPlaces = (db: Db) => db.getAllAsync<Place>('SELECT * FROM places');
+export async function selectPlaces(db: Db): Promise<Place[]> {
+  const rows = await db.getAllAsync<Omit<Place, 'memories'> & { memories: string }>('SELECT * FROM places');
+  return rows.map((r) => ({ ...r, memories: JSON.parse(r.memories || '[]') }));
+}
 
 export async function upsertPlace(db: Db, p: Place) {
   const updates = COLUMNS.slice(1).map((c) => `${c} = excluded.${c}`).join(', ');
   await db.runAsync(
     `INSERT INTO places (${COLUMNS.join(', ')}) VALUES (${COLUMNS.map(() => '?').join(', ')})
      ON CONFLICT(id) DO UPDATE SET ${updates}`,
-    COLUMNS.map((c) => p[c]),
+    COLUMNS.map((c) => (c === 'memories' ? JSON.stringify(p.memories) : p[c])),
   );
 }
 

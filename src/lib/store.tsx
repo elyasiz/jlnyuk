@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
-import { buildPlace, parseBackup, setVisited, type Backup } from './logic';
+import { buildPlace, MAX_MEMORIES, parseBackup, photosOf, setVisited, type Backup } from './logic';
 import { deletePhoto, readPhoto, restorePhoto } from './photos';
 import { rpc, sharingAvailable } from './remote';
 import { normalizeCode, sharedList } from './shared';
@@ -16,6 +16,8 @@ interface Store {
   update(id: string, input: PlaceInput): Promise<void>;
   mark(id: string, visited: boolean): Promise<void>;
   setPhoto(id: string, photo_path: string): Promise<void>;
+  addMemories(id: string, paths: string[]): Promise<void>;
+  removeMemory(id: string, path: string): Promise<void>;
   remove(id: string): Promise<void>;
   exportBackup(): Promise<string>;
   importBackup(text: string): Promise<number>;
@@ -94,6 +96,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       if (!p) throw new Error('Place not found');
       return p;
     };
+    // ambil versi terbaru dulu, agar foto dari anggota lain tidak tertimpa
+    const latest = async (id: string) => {
+      if (!repo.current) return find(id);
+      const fresh = (await repo.current.load()).find((p) => p.id === id);
+      if (!fresh) throw new Error('This place was removed from the shared list.');
+      return fresh;
+    };
     const saveAll = async (list: Place[]) => {
       if (repo.current) await repo.current.save(list);
       else await storage.savePlaces(list);
@@ -127,6 +136,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         await put(buildPlace(input, id, new Date(), old));
         if (old.photo_path !== input.photo_path) deletePhoto(old.photo_path);
       },
+      async addMemories(id, paths) {
+        const old = await latest(id);
+        await put({ ...old, memories: [...old.memories, ...paths].slice(0, MAX_MEMORIES), updated_at: new Date().toISOString() });
+      },
+      async removeMemory(id, path) {
+        const old = await latest(id);
+        await put({ ...old, memories: old.memories.filter((m) => m !== path), updated_at: new Date().toISOString() });
+        deletePhoto(path);
+      },
       async setPhoto(id, photo_path) {
         const old = find(id);
         await put({ ...old, photo_path, updated_at: new Date().toISOString() });
@@ -134,18 +152,20 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       },
       mark: (id, visited) => put(setVisited(find(id), visited, new Date())),
       async remove(id) {
-        const { photo_path } = find(id);
+        const photos = photosOf(find(id));
         if (repo.current) await repo.current.remove(id);
         else await storage.removePlace(id);
         version.current++;
         setPlaces((all) => all.filter((x) => x.id !== id));
-        deletePhoto(photo_path);
+        photos.forEach(deletePhoto);
       },
       async exportBackup() {
         const photos: Backup['photos'] = {};
         for (const p of places) {
-          const data = p.photo_path ? await readPhoto(p.photo_path) : null;
-          if (data) photos[p.photo_path] = data;
+          for (const path of photosOf(p)) {
+            const data = await readPhoto(path);
+            if (data) photos[path] = data;
+          }
         }
         const backup: Backup = { app: 'jalanyuk', version: 1, places, photos };
         return JSON.stringify(backup);
@@ -157,14 +177,20 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         try {
           const incoming: Place[] = [];
           for (const p of backup.places) {
-            const data = backup.photos[p.photo_path];
-            const photo_path = data ? await restorePhoto(data) : '';
-            if (photo_path) written.push(photo_path);
-            incoming.push({ ...p, photo_path });
+            const restore = async (key: string) => {
+              const data = backup.photos[key];
+              if (!data) return '';
+              const path = await restorePhoto(data);
+              written.push(path);
+              return path;
+            };
+            const memories: string[] = [];
+            for (const m of p.memories) memories.push(await restore(m));
+            incoming.push({ ...p, photo_path: await restore(p.photo_path), memories: memories.filter(Boolean) });
           }
           await saveAll(incoming);
           const replaced = places.filter((p) => incoming.some((i) => i.id === p.id));
-          replaced.forEach((p) => deletePhoto(p.photo_path));
+          replaced.flatMap(photosOf).forEach(deletePhoto);
           await reload();
           return incoming.length;
         } catch (e) {

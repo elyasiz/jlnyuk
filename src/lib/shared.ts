@@ -25,54 +25,66 @@ export function sharedList(code: string, d: Deps) {
   const photos = async () => (map ??= JSON.parse((await d.getItem(mapKey)) ?? '{}') as Record<string, string>);
   const keep = async (places: Place[]) => d.setItem(cacheKey, JSON.stringify(places));
 
-  async function upload(place: Place): Promise<Place> {
-    if (!place.photo_path) return place;
+  /** Kembalikan id server untuk sebuah foto, unggah dulu bila perlu. '' bila fotonya hilang. */
+  async function upload(path: string): Promise<string> {
+    if (!path) return '';
     // foto anggota lain yang belum terunduh: cukup kirim kembali id-nya
-    if (place.photo_path.startsWith(REMOTE)) return { ...place, photo_path: place.photo_path.slice(REMOTE.length) };
+    if (path.startsWith(REMOTE)) return path.slice(REMOTE.length);
     const known = await photos();
-    let id = Object.keys(known).find((k) => known[k] === place.photo_path);
-    const data = await d.readPhoto(place.photo_path);
-    if (!data) return { ...place, photo_path: id ?? '' };
+    let id = Object.keys(known).find((k) => known[k] === path);
+    const data = await d.readPhoto(path);
+    if (!data) return id ?? '';
     id ??= `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
     // aman diulang: server mengabaikan id yang sudah ada
     await d.rpc('lm_put_photo', { p_code: code, p_id: id, p_data: data });
-    known[id] = place.photo_path;
+    known[id] = path;
     await d.setItem(mapKey, JSON.stringify(known));
-    return { ...place, photo_path: id };
+    return id;
+  }
+
+  /** Foto server -> foto lokal. Bila gagal diunduh, id dipertahankan agar tidak hilang. */
+  async function download(id: string): Promise<string> {
+    if (!id) return '';
+    const known = await photos();
+    if (!known[id]) {
+      try {
+        const data = await d.rpc<string | null>('lm_get_photo', { p_code: code, p_id: id });
+        if (data) {
+          known[id] = await d.restorePhoto(data);
+          await d.setItem(mapKey, JSON.stringify(known));
+        }
+      } catch {
+        // dicoba lagi pada pemuatan berikutnya
+      }
+    }
+    return known[id] ?? REMOTE + id;
   }
 
   return {
     async cached(): Promise<Place[]> {
-      return JSON.parse((await d.getItem(cacheKey)) ?? '[]');
+      const saved: Place[] = JSON.parse((await d.getItem(cacheKey)) ?? '[]');
+      return saved.map((p) => ({ ...p, memories: p.memories ?? [] }));
     },
     async load(): Promise<Place[]> {
       const list = await d.rpc<unknown[]>('lm_list', { p_code: code });
-      const known = await photos();
       const places: Place[] = [];
       for (const raw of list) {
         const p = cleanPlace(raw);
         if (!p) continue;
-        const id = p.photo_path;
-        if (id && !known[id]) {
-          try {
-            const data = await d.rpc<string | null>('lm_get_photo', { p_code: code, p_id: id });
-            if (data) {
-              known[id] = await d.restorePhoto(data);
-              await d.setItem(mapKey, JSON.stringify(known));
-            }
-          } catch {
-            // foto dicoba lagi pada pemuatan berikutnya
-          }
-        }
-        // bila belum terunduh, id dipertahankan agar tidak hilang saat tempat diedit
-        places.push({ ...p, photo_path: id ? known[id] ?? REMOTE + id : '' });
+        const memories: string[] = [];
+        for (const id of p.memories) memories.push(await download(id));
+        places.push({ ...p, photo_path: await download(p.photo_path), memories });
       }
       await keep(places);
       return places;
     },
     async save(incoming: Place[]) {
       const out: Place[] = [];
-      for (const p of incoming) out.push(await upload(p));
+      for (const p of incoming) {
+        const memories: string[] = [];
+        for (const m of p.memories ?? []) memories.push(await upload(m));
+        out.push({ ...p, photo_path: await upload(p.photo_path), memories: memories.filter(Boolean) });
+      }
       await d.rpc('lm_save', { p_code: code, p_places: out });
       const ids = new Set(incoming.map((p) => p.id));
       await keep([...(await this.cached()).filter((p) => !ids.has(p.id)), ...incoming]);

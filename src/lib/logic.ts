@@ -94,6 +94,7 @@ export function buildPlace(i: PlaceInput, id: string, now: Date, old?: Place): P
     maps_url: normalizeUrl(i.maps_url) ?? '',
     notes: i.notes.trim(),
     photo_path: i.photo_path,
+    memories: old?.memories ?? [],
     priority: i.priority,
     planned_date: i.planned_date,
     estimated_budget: parseBudget(i.budget),
@@ -122,12 +123,17 @@ export const formatDate = (s: string) => {
 export const formatRupiah = (n: number) =>
   `Rp ${String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.')}`;
 
+/** Semua foto milik sebuah tempat. */
+export const photosOf = (p: Place) => [p.photo_path, ...p.memories].filter(Boolean);
+
 export const setVisited = (p: Place, visited: boolean, now: Date): Place => ({
   ...p,
   status: visited ? 'visited' : 'want',
   visited_date: visited ? toDateString(now) : '',
   updated_at: now.toISOString(),
 });
+
+export const MAX_MEMORIES = 12;
 
 export interface Backup {
   app: 'jalanyuk';
@@ -150,6 +156,7 @@ export function cleanPlace(p: any): Place | null {
     maps_url: normalizeUrl(str(p.maps_url)) ?? '',
     notes: str(p.notes),
     photo_path: str(p.photo_path),
+    memories: Array.isArray(p.memories) ? p.memories.filter((m: unknown) => typeof m === 'string' && m) : [],
     priority: p.priority === 'High' || p.priority === 'Low' ? p.priority : 'Medium',
     status: p.status === 'visited' ? 'visited' : 'want',
     planned_date: date(p.planned_date),

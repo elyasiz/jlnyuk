@@ -37,7 +37,8 @@ async function run<T>(mode: IDBTransactionMode, work: (s: IDBObjectStore) => IDB
   });
 }
 
-export const loadPlaces = () => run<Place[]>('readonly', (s) => s.getAll());
+export const loadPlaces = async () =>
+  (await run<Place[]>('readonly', (s) => s.getAll())).map((p) => ({ ...p, memories: p.memories ?? [] }));
 export const savePlaces = (places: Place[]) => run<void>('readwrite', (s) => places.forEach((p) => s.put(p)));
 export const savePlace = (p: Place) => savePlaces([p]);
 export const removePlace = (id: string) => run<void>('readwrite', (s) => void s.delete(id));

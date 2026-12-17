@@ -64,9 +64,9 @@ test('SQL: simpan, ubah, hapus di SQLite asli', async () => {
   await migrate(db);
   const p = make("Kopi 'Toko'", { budget: '25000' });
   await upsertPlace(db, p);
-  await upsertPlace(db, { ...p, name: 'Baru' });
+  await upsertPlace(db, { ...p, name: 'Baru', memories: ['a.jpg'] });
   const rows = await selectPlaces(db);
-  assert.deepEqual({ ...rows[0] }, { ...p, name: 'Baru' });
+  assert.deepEqual({ ...rows[0] }, { ...p, name: 'Baru', memories: ['a.jpg'] });
   assert.equal(rows.length, 1);
   await deletePlace(db, p.id);
   assert.equal((await selectPlaces(db)).length, 0);
@@ -78,4 +78,19 @@ test('backup', () => {
   assert.deepEqual(parseBackup(text).places, [p]);
   assert.throws(() => parseBackup('halo'));
   assert.throws(() => parseBackup('{"app":"lain"}'));
+});
+
+test('SQLite lama tanpa kolom memories ikut diperbarui', async () => {
+  const raw = new DatabaseSync(':memory:');
+  const db: Db = {
+    execAsync: async (s) => raw.exec(s),
+    runAsync: async (s, p) => raw.prepare(s).run(...p),
+    getAllAsync: async <T>(s: string) => raw.prepare(s).all() as T[],
+  };
+  raw.exec(`CREATE TABLE places (id TEXT PRIMARY KEY, name TEXT NOT NULL, category_id TEXT NOT NULL,
+    address TEXT, city TEXT, maps_url TEXT, notes TEXT, photo_path TEXT, priority TEXT NOT NULL, status TEXT NOT NULL,
+    planned_date TEXT, visited_date TEXT, estimated_budget REAL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL)`);
+  await migrate(db);
+  await upsertPlace(db, make('x'));
+  assert.deepEqual((await selectPlaces(db))[0].memories, []);
 });

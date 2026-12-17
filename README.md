@@ -32,6 +32,7 @@ Data tersimpan di HP (IndexedDB), terpisah untuk tiap alamat web. Lakukan Export
 Tanpa kedua variabel itu aplikasi tetap jalan dengan daftar pribadi saja.
 Siapa pun yang memegang kode undangan bisa melihat, mengubah, dan menghapus isi daftar.
 Bila dua orang mengubah tempat yang sama, simpanan terakhir yang dipakai.
+Tempat yang sudah Visited bisa diberi sampai 12 foto kenangan (Memories).
 
 ## Membuat APK Android
 

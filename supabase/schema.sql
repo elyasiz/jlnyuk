@@ -22,6 +22,8 @@ create table if not exists public.lm_photos (
   primary key (code, id)
 );
 
+alter table public.lm_photos add column if not exists created_at timestamptz not null default now();
+
 alter table public.lm_groups enable row level security;
 alter table public.lm_places enable row level security;
 alter table public.lm_photos enable row level security;
@@ -56,26 +58,35 @@ create or replace function public.lm_save(p_code text, p_places jsonb) returns v
 language plpgsql security definer set search_path = '' as $$
 begin
   perform public.lm_check(p_code);
-  insert into public.lm_places (code, id, data)
+  insert into public.lm_places as old (code, id, data)
     select p_code, e->>'id', e from jsonb_array_elements(p_places) e
-  on conflict (code, id) do update set data = excluded.data, updated_at = now();
+  on conflict (code, id) do update set
+    -- aplikasi versi lama tidak mengirim 'memories': jangan sampai fotonya terhapus
+    data = case when excluded.data ? 'memories' or not old.data ? 'memories' then excluded.data
+                else excluded.data || jsonb_build_object('memories', old.data->'memories') end,
+    updated_at = now();
   if (select count(*) from public.lm_places where code = p_code) > 2000 then
     raise exception 'GROUP_FULL';
   end if;
-  -- buang foto yang sudah tidak dipakai tempat mana pun
+  -- buang foto yang sudah tidak dipakai. Yang baru diunggah dibiarkan dulu:
+  -- tempatnya mungkin belum selesai disimpan oleh anggota lain.
   delete from public.lm_photos f where f.code = p_code
-    and f.id in (select f2.id from public.lm_photos f2 where f2.code = p_code
-                 and not exists (select 1 from public.lm_places p
-                                 where p.code = p_code and p.data->>'photo_path' = f2.id));
+    and f.created_at < now() - interval '1 hour'
+    and not exists (select 1 from public.lm_places p where p.code = p_code
+                    and (p.data->>'photo_path' = f.id or coalesce(p.data->'memories', '[]'::jsonb) ? f.id));
 end $$;
 
 create or replace function public.lm_delete(p_code text, p_id text) returns void
 language plpgsql security definer set search_path = '' as $$
+declare
+  gone jsonb;
 begin
   perform public.lm_check(p_code);
-  delete from public.lm_photos where code = p_code
-    and id = (select data->>'photo_path' from public.lm_places where code = p_code and id = p_id);
-  delete from public.lm_places where code = p_code and id = p_id;
+  delete from public.lm_places where code = p_code and id = p_id returning data into gone;
+  delete from public.lm_photos f where f.code = p_code
+    and (gone->>'photo_path' = f.id or coalesce(gone->'memories', '[]'::jsonb) ? f.id)
+    and not exists (select 1 from public.lm_places p where p.code = p_code
+                    and (p.data->>'photo_path' = f.id or coalesce(p.data->'memories', '[]'::jsonb) ? f.id));
 end $$;
 
 create or replace function public.lm_put_photo(p_code text, p_id text, p_data text) returns void

@@ -10,6 +10,7 @@ export interface Place {
   maps_url: string;
   notes: string;
   photo_path: string;
+  memories: string[]; // foto kenangan setelah dikunjungi
   priority: Priority;
   status: Status;
   planned_date: string; // YYYY-MM-DD atau ''

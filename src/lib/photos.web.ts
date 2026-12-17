@@ -24,6 +24,15 @@ export async function pickPhoto(): Promise<string | null> {
   return r.canceled ? null : shrink(r.assets[0].uri);
 }
 
+export async function pickPhotos(limit: number): Promise<string[]> {
+  const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsMultipleSelection: true });
+  if (r.canceled) return [];
+  const out: string[] = [];
+  // satu per satu agar memori iPhone tidak penuh
+  for (const a of r.assets.slice(0, limit)) out.push(await shrink(a.uri));
+  return out;
+}
+
 export function deletePhoto(_value: string) {}
 export const readPhoto = async (value: string) => value.split(',')[1] ?? null;
 export const restorePhoto = async (base64: string) => `data:image/jpeg;base64,${base64}`;

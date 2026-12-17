@@ -24,6 +24,28 @@ export async function pickPhoto(): Promise<string | null> {
   return name;
 }
 
+export async function pickPhotos(limit: number): Promise<string[]> {
+  const result = await ImagePicker.launchImageLibraryAsync({
+    mediaTypes: ['images'],
+    quality: 0.5,
+    allowsMultipleSelection: true,
+    selectionLimit: limit,
+  });
+  if (result.canceled) return [];
+  const names: string[] = [];
+  try {
+    for (const asset of result.assets.slice(0, limit)) {
+      const name = newName();
+      await new File(asset.uri).copy(new File(folder(), name));
+      names.push(name);
+    }
+  } catch (e) {
+    names.forEach(deletePhoto);
+    throw e;
+  }
+  return names;
+}
+
 export function deletePhoto(name: string) {
   if (!name) return;
   try {

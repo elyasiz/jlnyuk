@@ -2,6 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Linking, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Memories } from '../../components/Memories';
 import { Photo } from '../../components/Photo';
 import { Button, colors, Empty, PriorityBadge, StatusBadge, T } from '../../components/ui';
 import { categoryOf } from '../../lib/categories';
@@ -93,6 +94,8 @@ export default function Detail() {
         <T muted size={13}>No map location added yet.</T>
       )}
       <Button title={visited ? 'Back to Want to Visit' : 'Mark as Visited'} icon={visited ? 'undo' : 'check-circle-outline'} variant="secondary" onPress={toggle} />
+
+      {(visited || place.memories.length > 0) && <Memories place={place} />}
 
       <View style={{ backgroundColor: colors.card, borderRadius: 26, borderWidth: 2, borderColor: colors.border, padding: 16, gap: 14 }}>
         {rows.filter(([, v]) => v).map(([label, v]) => (
