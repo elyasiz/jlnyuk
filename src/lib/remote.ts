@@ -1,6 +1,9 @@
 // Panggilan ke fungsi database Supabase (lihat supabase/schema.sql).
-const URL_ = process.env.EXPO_PUBLIC_SUPABASE_URL?.replace(/\/+$/, '') ?? '';
-const KEY = process.env.EXPO_PUBLIC_SUPABASE_KEY ?? '';
+// URL dan publishable key memang untuk dipakai di aplikasi (aman dipublikasikan);
+// data dijaga oleh fungsi database. Bisa diganti lewat environment variable.
+// Jangan pernah menaruh secret / service_role key di sini.
+const URL_ = (process.env.EXPO_PUBLIC_SUPABASE_URL ?? 'https://glmfvfwdonjozjlplntk.supabase.co').replace(/\/+$/, '');
+const KEY = process.env.EXPO_PUBLIC_SUPABASE_KEY ?? 'sb_publishable_Xw2soasV6F7DFyWIRsWX7w_jp5Xh8lk';
 
 export const sharingAvailable = !!(URL_ && KEY);
 

@@ -24,7 +24,7 @@ Data tersimpan di HP (IndexedDB), terpisah untuk tiap alamat web. Lakukan Export
 ## Daftar bersama (Supabase)
 
 1. Buat project di https://supabase.com, lalu jalankan seluruh isi `supabase/schema.sql` di **SQL Editor**.
-2. Di Vercel > Settings > Environment Variables, isi:
+2. URL dan key project ini sudah tertanam di `src/lib/remote.ts`. Untuk memakai project lain, isi di Vercel > Settings > Environment Variables:
    - `EXPO_PUBLIC_SUPABASE_URL` = Project URL (`https://xxxx.supabase.co`)
    - `EXPO_PUBLIC_SUPABASE_KEY` = publishable key (`sb_publishable_...`). Jangan pakai secret / service_role key.
 3. Redeploy. Lalu di aplikasi: Profile > Shared List.
