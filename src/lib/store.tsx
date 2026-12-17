@@ -15,6 +15,7 @@ interface Store {
   create(input: PlaceInput): Promise<void>;
   update(id: string, input: PlaceInput): Promise<void>;
   mark(id: string, visited: boolean): Promise<void>;
+  setPhoto(id: string, photo_path: string): Promise<void>;
   remove(id: string): Promise<void>;
   exportBackup(): Promise<string>;
   importBackup(text: string): Promise<number>;
@@ -125,6 +126,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         const old = find(id);
         await put(buildPlace(input, id, new Date(), old));
         if (old.photo_path !== input.photo_path) deletePhoto(old.photo_path);
+      },
+      async setPhoto(id, photo_path) {
+        const old = find(id);
+        await put({ ...old, photo_path, updated_at: new Date().toISOString() });
+        deletePhoto(old.photo_path);
       },
       mark: (id, visited) => put(setVisited(find(id), visited, new Date())),
       async remove(id) {

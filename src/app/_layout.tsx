@@ -1,5 +1,5 @@
-import { Inter_400Regular } from '@expo-google-fonts/inter/400Regular';
-import { Inter_600SemiBold } from '@expo-google-fonts/inter/600SemiBold';
+import { Nunito_600SemiBold } from '@expo-google-fonts/nunito/600SemiBold';
+import { Nunito_800ExtraBold } from '@expo-google-fonts/nunito/800ExtraBold';
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -9,7 +9,7 @@ import { Button, colors, Empty } from '../components/ui';
 import { StoreProvider, useStore } from '../lib/store';
 
 export default function Root() {
-  const [loaded, fontError] = useFonts({ Inter_400Regular, Inter_600SemiBold });
+  const [loaded, fontError] = useFonts({ Nunito_600SemiBold, Nunito_800ExtraBold });
   return (
     <SafeAreaProvider>
       <StoreProvider>

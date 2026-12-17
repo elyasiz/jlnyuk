@@ -4,7 +4,7 @@ import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Fab } from '../../components/Fab';
 import { PlaceCard } from '../../components/PlaceCard';
-import { Chip, colors, Empty, SearchBar, T } from '../../components/ui';
+import { colors, Empty, Mascot, SearchBar, T } from '../../components/ui';
 import { CATEGORIES } from '../../lib/categories';
 import { queryPlaces, stats } from '../../lib/logic';
 import { useStore } from '../../lib/store';
@@ -24,19 +24,23 @@ export default function Home() {
   return (
     <View style={{ flex: 1 }}>
       <ScrollView contentContainerStyle={{ padding: 16, paddingTop: insets.top + 16, paddingBottom: 100, gap: 16 }} keyboardShouldPersistTaps="handled">
-        <View>
-          <T muted size={14}>listmain!</T>
-          <T semi size={24}>Ready for your next adventure?</T>
-          {!!group && (
-            <T muted size={13}>{offline ? 'Offline · showing the last saved shared list' : `Shared list · ${group}`}</T>
-          )}
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <View style={{ flex: 1 }}>
+            <T semi size={14} style={{ color: colors.primaryDark }}>listmain! 🎈</T>
+            <T semi size={24}>Ready for your next adventure?</T>
+            {!!group && (
+              <T muted size={12}>{offline ? 'Offline · showing the last saved shared list' : `Shared list · ${group}`}</T>
+            )}
+          </View>
+          <Mascot size={72} />
         </View>
 
-        <View style={{ flexDirection: 'row', backgroundColor: colors.navy, borderRadius: 18, paddingVertical: 16 }}>
-          {([['Total Places', s.total, undefined], ['Want to Visit', s.want, 'want'], ['Visited', s.visited, 'visited']] as const).map(([label, n, status]) => (
-            <Pressable key={label} accessibilityRole="button" accessibilityLabel={`${label}: ${n}`} onPress={() => openList({ status })} style={{ flex: 1, alignItems: 'center' }}>
-              <T semi size={28} style={{ color: '#fff' }}>{n}</T>
-              <T size={12} style={{ color: '#CFD8DC' }}>{label}</T>
+        <View style={{ flexDirection: 'row', gap: 10 }}>
+          {([['Total Places', s.total, undefined, '🗺️', '#E6E1FF'], ['Want to Visit', s.want, 'want', '💗', '#FFE0E7'], ['Visited', s.visited, 'visited', '✨', '#DDF5E6']] as const).map(([label, n, status, emoji, tint]) => (
+            <Pressable key={label} accessibilityRole="button" accessibilityLabel={`${label}: ${n}`} onPress={() => openList({ status })} style={({ pressed }) => [{ flex: 1, alignItems: 'center', backgroundColor: tint, borderRadius: 24, paddingVertical: 12 }, pressed && { transform: [{ scale: 0.95 }] }]}>
+              <T size={20}>{emoji}</T>
+              <T semi size={26}>{n}</T>
+              <T size={11}>{label}</T>
             </Pressable>
           ))}
         </View>
@@ -44,9 +48,14 @@ export default function Home() {
         <SearchBar value={text} onChangeText={setText} />
 
         {!searching && (
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 12 }}>
             {CATEGORIES.map((c) => (
-              <Chip key={c.id} label={c.name} icon={c.icon} onPress={() => openList({ category: c.id })} />
+              <Pressable key={c.id} accessibilityRole="button" accessibilityLabel={c.name} onPress={() => openList({ category: c.id })} style={({ pressed }) => [{ width: '25%', alignItems: 'center', gap: 4 }, pressed && { transform: [{ scale: 0.92 }] }]}>
+                <View style={{ width: 60, height: 60, borderRadius: 24, backgroundColor: c.tint, alignItems: 'center', justifyContent: 'center' }}>
+                  <T size={28}>{c.emoji}</T>
+                </View>
+                <T size={11} style={{ textAlign: 'center' }}>{c.name}</T>
+              </Pressable>
             ))}
           </View>
         )}

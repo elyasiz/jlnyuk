@@ -4,21 +4,23 @@ import { Pressable, StyleSheet, Text, TextInput, View, type TextProps } from 're
 import type { Priority, Status } from '../lib/types';
 
 export const colors = {
-  primary: '#F47B45',
-  navy: '#263238',
-  bg: '#F8F8F6',
+  primary: '#FF8FA3', // pink permen
+  primaryDark: '#E5677F',
+  navy: '#4A2C40', // plum
+  bg: '#FFF7F3',
   card: '#FFFFFF',
   success: '#43A66B',
-  text: '#252525',
-  muted: '#6F6F6F',
-  border: '#E8E8E4',
-  danger: '#C0392B',
+  text: '#4A2C40',
+  muted: '#86687A',
+  border: '#F6DDE2',
+  danger: '#C2334D',
+  soft: '#FFE9EE',
 };
 
 export type IconName = ComponentProps<typeof MaterialCommunityIcons>['name'];
 export const Icon = MaterialCommunityIcons;
 
-const FONTS = { regular: 'Inter_400Regular', semi: 'Inter_600SemiBold' };
+export const FONTS = { regular: 'Nunito_600SemiBold', semi: 'Nunito_800ExtraBold' };
 
 export function T({ semi, muted, size = 15, style, ...rest }: TextProps & { semi?: boolean; muted?: boolean; size?: number }) {
   return (
@@ -41,9 +43,10 @@ export function Button({ title, onPress, variant = 'primary', icon, disabled }: 
       onPress={onPress}
       style={({ pressed }) => [
         styles.button,
-        variant === 'primary' ? { backgroundColor: colors.primary } : styles.outline,
+        variant === 'primary' ? styles.solid : styles.outline,
         variant === 'danger' && { borderColor: colors.danger },
-        (pressed || disabled) && { opacity: 0.6 },
+        disabled && { opacity: 0.55 },
+        pressed && { transform: [{ scale: 0.96 }] },
       ]}
     >
       {icon && <Icon name={icon} size={18} color={fg} />}
@@ -93,8 +96,8 @@ export function SearchBar({ value, onChangeText, onSubmit }: { value: string; on
 export function StatusBadge({ status }: { status: Status }) {
   const visited = status === 'visited';
   return (
-    <View style={[styles.badge, { backgroundColor: visited ? '#E3F3EA' : '#FDEBE2' }]}>
-      <T semi size={11} style={{ color: visited ? '#22663F' : '#9C4319' }}>{visited ? 'Visited' : 'Want to Visit'}</T>
+    <View style={[styles.badge, { backgroundColor: visited ? '#DDF5E6' : colors.soft }]}>
+      <T semi size={11} style={{ color: visited ? '#22663F' : '#A8324C' }}>{visited ? '✨ Visited' : '💗 Want to Visit'}</T>
     </View>
   );
 }
@@ -109,10 +112,32 @@ export function PriorityBadge({ priority }: { priority: Priority }) {
   );
 }
 
+/** Maskot: pin peta kecil yang tersenyum. */
+export function Mascot({ size = 72, sad }: { size?: number; sad?: boolean }) {
+  const u = size / 72;
+  const eye = { width: 7 * u, height: 9 * u, borderRadius: 5 * u, backgroundColor: colors.navy };
+  const cheek = { width: 9 * u, height: 6 * u, borderRadius: 4 * u, backgroundColor: '#FFC2CD' };
+  return (
+    <View accessible={false} style={{ width: size, height: size * 1.15, alignItems: 'center' }}>
+      <View style={{ position: 'absolute', top: 40 * u, width: 38 * u, height: 38 * u, borderRadius: 6 * u, backgroundColor: colors.primary, transform: [{ rotate: '45deg' }] }} />
+      <View style={{ width: 68 * u, height: 68 * u, borderRadius: 34 * u, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' }}>
+        <View style={{ width: 50 * u, height: 44 * u, borderRadius: 22 * u, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center', gap: 3 * u }}>
+          <View style={{ flexDirection: 'row', gap: 12 * u }}><View style={eye} /><View style={eye} /></View>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 * u }}>
+            <View style={cheek} />
+            <View style={{ width: 12 * u, height: 7 * u, borderColor: colors.navy, borderBottomWidth: sad ? 0 : 2.5 * u, borderTopWidth: sad ? 2.5 * u : 0, borderRadius: 8 * u }} />
+            <View style={cheek} />
+          </View>
+        </View>
+      </View>
+    </View>
+  );
+}
+
 export function Empty({ icon, message, children }: { icon: IconName; message: string; children?: ReactNode }) {
   return (
     <View style={styles.empty}>
-      <Icon name={icon} size={48} color={colors.primary} />
+      <Mascot size={84} sad={icon !== 'map-marker-plus'} />
       <T muted style={{ textAlign: 'center' }}>{message}</T>
       {children}
     </View>
@@ -120,11 +145,12 @@ export function Empty({ icon, message, children }: { icon: IconName; message: st
 }
 
 const styles = StyleSheet.create({
-  button: { flexDirection: 'row', gap: 8, minHeight: 48, paddingHorizontal: 20, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  outline: { borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card },
-  chip: { flexDirection: 'row', gap: 6, alignItems: 'center', paddingHorizontal: 14, minHeight: 38, borderRadius: 19, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card },
-  search: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.card, borderRadius: 14, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 14 },
+  button: { flexDirection: 'row', gap: 8, minHeight: 48, paddingHorizontal: 20, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
+  solid: { backgroundColor: colors.primary, borderBottomWidth: 4, borderColor: colors.primaryDark },
+  outline: { borderWidth: 2, borderColor: colors.border, backgroundColor: colors.card },
+  chip: { flexDirection: 'row', gap: 6, alignItems: 'center', paddingHorizontal: 14, minHeight: 38, borderRadius: 19, borderWidth: 2, borderColor: colors.border, backgroundColor: colors.card },
+  search: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.card, borderRadius: 24, borderWidth: 2, borderColor: colors.border, paddingHorizontal: 16 },
   searchInput: { flex: 1, minHeight: 48, fontSize: 15, fontFamily: FONTS.regular, color: colors.text },
-  badge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8 },
+  badge: { paddingHorizontal: 10, paddingVertical: 3, borderRadius: 12 },
   empty: { alignItems: 'center', gap: 12, padding: 32 },
 });

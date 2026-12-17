@@ -34,7 +34,7 @@ export default function Places() {
   return (
     <View style={{ flex: 1 }}>
       <View style={{ padding: 16, paddingTop: insets.top + 16, paddingBottom: 8, gap: 10 }}>
-        <T semi size={24}>My Places</T>
+        <T semi size={26}>My Places 🧭</T>
         <SearchBar value={query.text} onChangeText={(text) => set({ text })} />
         <Row>
           {([[null, 'All Places'], ['want', 'Want to Visit'], ['visited', 'Visited']] as const).map(([status, label]) => (

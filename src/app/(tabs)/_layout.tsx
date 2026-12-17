@@ -1,5 +1,6 @@
 import { Tabs } from 'expo-router/js-tabs';
-import { colors, Icon, type IconName } from '../../components/ui';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { colors, FONTS, Icon, type IconName } from '../../components/ui';
 
 const tab = (title: string, icon: IconName) => ({
   title,
@@ -7,13 +8,15 @@ const tab = (title: string, icon: IconName) => ({
 });
 
 export default function TabsLayout() {
+  const { bottom } = useSafeAreaInsets();
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: '#C2531F',
+        tabBarActiveTintColor: '#C94A66',
         tabBarInactiveTintColor: colors.muted,
-        tabBarStyle: { backgroundColor: colors.card },
+        tabBarStyle: { backgroundColor: colors.card, borderTopWidth: 2, borderTopColor: colors.border, height: 66 + bottom, paddingTop: 4 },
+        tabBarLabelStyle: { fontFamily: FONTS.semi, fontSize: 11, lineHeight: 16 },
         sceneStyle: { backgroundColor: colors.bg },
       }}
     >

@@ -1,4 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
 import { Linking, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Photo } from '../../components/Photo';
@@ -6,11 +7,13 @@ import { Button, colors, Empty, PriorityBadge, StatusBadge, T } from '../../comp
 import { categoryOf } from '../../lib/categories';
 import { confirm, notify } from '../../lib/dialog';
 import { formatDate, formatRupiah } from '../../lib/logic';
+import { deletePhoto, pickPhoto } from '../../lib/photos';
 import { useStore } from '../../lib/store';
 
 export default function Detail() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { places, mark, remove } = useStore();
+  const { places, mark, remove, setPhoto } = useStore();
+  const [saving, setSaving] = useState(false);
   const insets = useSafeAreaInsets();
   const place = places.find((p) => p.id === id);
   if (!place) return <Empty icon="map-marker-question" message="Place not found." />;
@@ -20,6 +23,21 @@ export default function Detail() {
   const openMaps = () =>
     // tautan https dibuka aplikasi Maps bila ada, kalau tidak oleh browser
     Linking.openURL(place.maps_url).catch(() => notify('Could not open the link', place.maps_url));
+
+  const changePhoto = async () => {
+    let path: string | null = null;
+    try {
+      path = await pickPhoto();
+      if (!path) return;
+      setSaving(true);
+      await setPhoto(place.id, path);
+    } catch {
+      if (path) deletePhoto(path);
+      notify('Photo not saved', 'Check your connection and storage space, then try again.');
+    } finally {
+      setSaving(false);
+    }
+  };
 
   const toggle = async () => {
     const ok = await confirm(
@@ -52,10 +70,17 @@ export default function Detail() {
 
   return (
     <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 24, gap: 14 }}>
-      <Photo path={place.photo_path} icon={category.icon} width="100%" height={220} radius={18} />
+      <Photo path={place.photo_path} category={place.category_id} width="100%" height={240} radius={28} />
+      <Button
+        title={saving ? 'Saving photo…' : place.photo_path ? 'Change photo' : 'Add photo'}
+        icon="camera-plus-outline"
+        variant="secondary"
+        disabled={saving}
+        onPress={changePhoto}
+      />
       <View style={{ gap: 6 }}>
         <T semi size={24}>{place.name}</T>
-        <T muted>{category.name}</T>
+        <T muted>{category.emoji} {category.name}</T>
         <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
           <StatusBadge status={place.status} />
           <PriorityBadge priority={place.priority} />
@@ -69,7 +94,7 @@ export default function Detail() {
       )}
       <Button title={visited ? 'Back to Want to Visit' : 'Mark as Visited'} icon={visited ? 'undo' : 'check-circle-outline'} variant="secondary" onPress={toggle} />
 
-      <View style={{ backgroundColor: colors.card, borderRadius: 16, borderWidth: 1, borderColor: colors.border, padding: 16, gap: 14 }}>
+      <View style={{ backgroundColor: colors.card, borderRadius: 26, borderWidth: 2, borderColor: colors.border, padding: 16, gap: 14 }}>
         {rows.filter(([, v]) => v).map(([label, v]) => (
           <View key={label} style={{ gap: 2 }}>
             <T muted size={12}>{label}</T>

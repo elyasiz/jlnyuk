@@ -31,7 +31,7 @@ export function SharedCard() {
     Share.share({ message: `Join my listmain! list. Open Profile > Shared List and enter this code: ${group}` }).catch(() => {});
 
   return (
-    <View style={{ backgroundColor: colors.card, borderRadius: 16, borderWidth: 1, borderColor: colors.border, padding: 16, gap: 10 }}>
+    <View style={{ backgroundColor: colors.card, borderRadius: 26, borderWidth: 2, borderColor: colors.border, padding: 16, gap: 10 }}>
       <T semi size={17}>Shared List</T>
       {!sharingAvailable ? (
         <T muted size={13}>Sharing is not set up in this build yet.</T>

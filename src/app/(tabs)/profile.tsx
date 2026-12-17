@@ -9,7 +9,7 @@ import { pickText, shareText } from '../../lib/files';
 import { stats, toDateString } from '../../lib/logic';
 import { useStore } from '../../lib/store';
 
-const card = { backgroundColor: colors.card, borderRadius: 16, borderWidth: 1, borderColor: colors.border, padding: 16, gap: 10 };
+const card = { backgroundColor: colors.card, borderRadius: 26, borderWidth: 2, borderColor: colors.border, padding: 16, gap: 10 };
 
 export default function Profile() {
   const { places, group, exportBackup, importBackup } = useStore();
@@ -41,7 +41,7 @@ export default function Profile() {
 
   return (
     <ScrollView contentContainerStyle={{ padding: 16, paddingTop: insets.top + 16, gap: 16 }}>
-      <T semi size={24}>Profile</T>
+      <T semi size={26}>Profile 🐣</T>
       <SharedCard />
       <View style={card}>
         <T semi size={17}>Data Management</T>
