@@ -9,6 +9,6 @@ export const Fab = () => (
     onPress={() => router.push('/place/add')}
     style={{ position: 'absolute', right: 20, bottom: 20, width: 60, height: 60, borderRadius: 30, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', elevation: 4, shadowColor: '#000', shadowOpacity: 0.2, shadowRadius: 6, shadowOffset: { width: 0, height: 3 } }}
   >
-    <Icon name="plus" size={30} color="#4A2C40" />
+    <Icon name="plus" size={30} color="#1F3A5F" />
   </Pressable>
 );

@@ -13,7 +13,7 @@ export default function TabsLayout() {
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: '#C94A66',
+        tabBarActiveTintColor: '#17719F',
         tabBarInactiveTintColor: colors.muted,
         tabBarStyle: { backgroundColor: colors.card, borderTopWidth: 2, borderTopColor: colors.border, height: 66 + bottom, paddingTop: 4 },
         tabBarLabelStyle: { fontFamily: FONTS.semi, fontSize: 11, lineHeight: 16 },

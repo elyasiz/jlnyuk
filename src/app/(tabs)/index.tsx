@@ -25,8 +25,10 @@ export default function Home() {
     <View style={{ flex: 1 }}>
       <ScrollView contentContainerStyle={{ padding: 16, paddingTop: insets.top + 16, paddingBottom: 100, gap: 16 }} keyboardShouldPersistTaps="handled">
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <Cloud top={-6} right={58} size={56} />
+          <Cloud top={62} right={-4} size={40} />
           <View style={{ flex: 1 }}>
-            <T semi size={14} style={{ color: colors.primaryDark }}>listmain! 🎈</T>
+            <T semi size={14} style={{ color: '#17719F' }}>☁️ listmain! 🎈</T>
             <T semi size={24}>Ready for your next adventure?</T>
             {!!group && (
               <T muted size={12}>{offline ? 'Offline · showing the last saved shared list' : `Shared list · ${group}`}</T>
@@ -36,7 +38,7 @@ export default function Home() {
         </View>
 
         <View style={{ flexDirection: 'row', gap: 10 }}>
-          {([['Total Places', s.total, undefined, '🗺️', '#E6E1FF'], ['Want to Visit', s.want, 'want', '💗', '#FFE0E7'], ['Visited', s.visited, 'visited', '✨', '#DDF5E6']] as const).map(([label, n, status, emoji, tint]) => (
+          {([['Total Places', s.total, undefined, '🗺️', '#CDEBFF'], ['Want to Visit', s.want, 'want', '🎈', '#E4E8FF'], ['Visited', s.visited, 'visited', '🌈', '#D9F4EE']] as const).map(([label, n, status, emoji, tint]) => (
             <Pressable key={label} accessibilityRole="button" accessibilityLabel={`${label}: ${n}`} onPress={() => openList({ status })} style={({ pressed }) => [{ flex: 1, alignItems: 'center', backgroundColor: tint, borderRadius: 24, paddingVertical: 12 }, pressed && { transform: [{ scale: 0.95 }] }]}>
               <T size={20}>{emoji}</T>
               <T semi size={26}>{n}</T>
@@ -67,6 +69,20 @@ export default function Home() {
         )}
       </ScrollView>
       <Fab />
+    </View>
+  );
+}
+
+/** Awan dekoratif; tidak menghalangi sentuhan. */
+function Cloud({ top, right, size }: { top: number; right: number; size: number }) {
+  const puff = (w: number, left: number, bottom: number) => (
+    <View style={{ position: 'absolute', left, bottom, width: w, height: w, borderRadius: w / 2, backgroundColor: '#FFFFFF' }} />
+  );
+  return (
+    <View accessible={false} style={{ position: 'absolute', top, right, width: size, height: size * 0.6, pointerEvents: 'none' }}>
+      <View style={{ position: 'absolute', bottom: 0, width: size, height: size * 0.3, borderRadius: size * 0.15, backgroundColor: '#FFFFFF' }} />
+      {puff(size * 0.42, size * 0.12, size * 0.08)}
+      {puff(size * 0.52, size * 0.38, size * 0.08)}
     </View>
   );
 }

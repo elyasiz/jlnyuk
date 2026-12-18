@@ -4,17 +4,17 @@ import { Pressable, StyleSheet, Text, TextInput, View, type TextProps } from 're
 import type { Priority, Status } from '../lib/types';
 
 export const colors = {
-  primary: '#FF8FA3', // pink permen
-  primaryDark: '#E5677F',
-  navy: '#4A2C40', // plum
-  bg: '#FFF7F3',
+  primary: '#7CCBF5', // biru langit
+  primaryDark: '#3E9FD4',
+  navy: '#1F3A5F',
+  bg: '#EFF9FF',
   card: '#FFFFFF',
   success: '#43A66B',
-  text: '#4A2C40',
-  muted: '#86687A',
-  border: '#F6DDE2',
+  text: '#1F3A5F',
+  muted: '#566F8B',
+  border: '#CFEAFB',
   danger: '#C2334D',
-  soft: '#FFE9EE',
+  soft: '#DFF2FE',
 };
 
 export type IconName = ComponentProps<typeof MaterialCommunityIcons>['name'];
@@ -97,7 +97,7 @@ export function StatusBadge({ status }: { status: Status }) {
   const visited = status === 'visited';
   return (
     <View style={[styles.badge, { backgroundColor: visited ? '#DDF5E6' : colors.soft }]}>
-      <T semi size={11} style={{ color: visited ? '#22663F' : '#A8324C' }}>{visited ? '✨ Visited' : '💗 Want to Visit'}</T>
+      <T semi size={11} style={{ color: visited ? '#22663F' : '#17628F' }}>{visited ? '✨ Visited' : '☁️ Want to Visit'}</T>
     </View>
   );
 }
@@ -116,7 +116,7 @@ export function PriorityBadge({ priority }: { priority: Priority }) {
 export function Mascot({ size = 72, sad }: { size?: number; sad?: boolean }) {
   const u = size / 72;
   const eye = { width: 7 * u, height: 9 * u, borderRadius: 5 * u, backgroundColor: colors.navy };
-  const cheek = { width: 9 * u, height: 6 * u, borderRadius: 4 * u, backgroundColor: '#FFC2CD' };
+  const cheek = { width: 9 * u, height: 6 * u, borderRadius: 4 * u, backgroundColor: '#FFB9C9' };
   return (
     <View accessible={false} style={{ width: size, height: size * 1.15, alignItems: 'center' }}>
       <View style={{ position: 'absolute', top: 40 * u, width: 38 * u, height: 38 * u, borderRadius: 6 * u, backgroundColor: colors.primary, transform: [{ rotate: '45deg' }] }} />

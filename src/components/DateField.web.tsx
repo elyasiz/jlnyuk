@@ -6,6 +6,6 @@ export function DateField({ value, onChange }: { value: string; onChange: (v: st
     value,
     'aria-label': 'Planned date',
     onChange: (e: { target: { value: string } }) => onChange(e.target.value),
-    style: { padding: 13, borderRadius: 12, border: '1px solid #E8E8E4', background: '#fff', fontSize: 15 },
+    style: { padding: 13, borderRadius: 12, border: '1px solid #CFEAFB', background: '#fff', fontSize: 15 },
   });
 }
