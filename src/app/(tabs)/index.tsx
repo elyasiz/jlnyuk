@@ -5,7 +5,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Fab } from '../../components/Fab';
 import { PlaceCard } from '../../components/PlaceCard';
 import { colors, Empty, Mascot, SearchBar, T } from '../../components/ui';
-import { CATEGORIES } from '../../lib/categories';
 import { queryPlaces, stats } from '../../lib/logic';
 import { useStore } from '../../lib/store';
 
@@ -48,19 +47,6 @@ export default function Home() {
         </View>
 
         <SearchBar value={text} onChangeText={setText} />
-
-        {!searching && (
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 12 }}>
-            {CATEGORIES.map((c) => (
-              <Pressable key={c.id} accessibilityRole="button" accessibilityLabel={c.name} onPress={() => openList({ category: c.id })} style={({ pressed }) => [{ width: '25%', alignItems: 'center', gap: 4 }, pressed && { transform: [{ scale: 0.92 }] }]}>
-                <View style={{ width: 60, height: 60, borderRadius: 24, backgroundColor: c.tint, alignItems: 'center', justifyContent: 'center' }}>
-                  <T size={28}>{c.emoji}</T>
-                </View>
-                <T size={11} style={{ textAlign: 'center' }}>{c.name}</T>
-              </Pressable>
-            ))}
-          </View>
-        )}
 
         <T semi size={18}>{searching ? 'Search Results' : 'Recent Places'}</T>
         {list.map((p) => <PlaceCard key={p.id} place={p} />)}
