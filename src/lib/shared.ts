@@ -63,7 +63,7 @@ export function sharedList(code: string, d: Deps) {
   return {
     async cached(): Promise<Place[]> {
       const saved: Place[] = JSON.parse((await d.getItem(cacheKey)) ?? '[]');
-      return saved.map((p) => ({ ...p, memories: p.memories ?? [] }));
+      return saved.map((p) => ({ ...p, memories: p.memories ?? [], invite: p.invite ?? null }));
     },
     async load(): Promise<Place[]> {
       const list = await d.rpc<unknown[]>('lm_list', { p_code: code });

@@ -8,11 +8,13 @@ import { deletePhoto, pickPhoto } from '../lib/photos';
 import type { PlaceInput, Priority } from '../lib/types';
 import { DateField } from './DateField';
 import { Photo } from './Photo';
+import { useStore } from '../lib/store';
 import { Button, Chip, colors, FONTS, Icon, T } from './ui';
 
 export function PlaceForm({ initial, onSubmit, onCancel }: {
   initial: PlaceInput; onSubmit: (v: PlaceInput) => Promise<void>; onCancel: () => void;
 }) {
+  const { nickname } = useStore();
   const [value, setValue] = useState(initial);
   const [errors, setErrors] = useState<Errors>({});
   const [saving, setSaving] = useState(false);
@@ -119,6 +121,28 @@ export function PlaceForm({ initial, onSubmit, onCancel }: {
         <Field label="Planned Date">
           <DateField value={value.planned_date} onChange={(v) => set('planned_date', v)} />
         </Field>
+        <View style={styles.invite}>
+          <Pressable accessibilityRole="switch" accessibilityState={{ checked: value.invite_on }} accessibilityLabel="Ajak teman" onPress={() => {
+            set('invite_on', !value.invite_on);
+            if (!value.invite_on && !value.invite_from) set('invite_from', nickname);
+          }} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <T size={26}>💌</T>
+            <View style={{ flex: 1 }}>
+              <T semi>Ajak teman?</T>
+              <T muted size={12}>Mereka bisa jawab "Ayo!" atau "Nanti aja deh"</T>
+            </View>
+            <View style={[styles.toggle, value.invite_on && { backgroundColor: colors.primary, alignItems: 'flex-end' }]}>
+              <View style={styles.knob} />
+            </View>
+          </Pressable>
+          {value.invite_on && (
+            <View style={{ gap: 10 }}>
+              <Input value={value.invite_message} onChangeText={(v) => set('invite_message', v)} accessibilityLabel="Pesan ajakan" placeholder="Ke sini yuk, weekend ini? 🥺" maxLength={140} />
+              <Input value={value.invite_from} onChangeText={(v) => set('invite_from', v)} accessibilityLabel="Namamu" placeholder="Namamu (panggilan)" maxLength={24} />
+              {!!errors.invite_from && <T size={12} style={{ color: colors.danger }}>{errors.invite_from}</T>}
+            </View>
+          )}
+        </View>
         <Field label="Estimated Budget (Rp)" error={errors.budget}>
           <Input value={value.budget} onChangeText={(v) => set('budget', v)} accessibilityLabel="Estimated Budget" keyboardType="number-pad" />
         </Field>
@@ -167,6 +191,9 @@ function Input({ style, ...props }: TextInputProps) {
 
 const styles = StyleSheet.create({
   input: { backgroundColor: colors.card, borderWidth: 2, borderColor: colors.border, borderRadius: 18, padding: 14 },
+  invite: { backgroundColor: colors.soft, borderRadius: 24, padding: 14, gap: 12 },
+  toggle: { width: 50, height: 30, borderRadius: 15, backgroundColor: '#B9CBDD', padding: 3, justifyContent: 'center' },
+  knob: { width: 24, height: 24, borderRadius: 12, backgroundColor: '#fff' },
   drop: { height: 180, borderRadius: 26, borderWidth: 2, borderStyle: 'dashed', borderColor: colors.primary, backgroundColor: colors.soft, alignItems: 'center', justifyContent: 'center', gap: 4 },
   inputText: { fontSize: 15, fontFamily: FONTS.regular, color: colors.text },
   footer: { padding: 12, gap: 8, borderTopWidth: 1, borderColor: colors.border, backgroundColor: colors.card },

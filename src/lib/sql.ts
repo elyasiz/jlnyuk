@@ -9,7 +9,7 @@ export interface Db {
 }
 
 const COLUMNS = [
-  'id', 'name', 'category_id', 'address', 'city', 'maps_url', 'notes', 'photo_path', 'memories',
+  'id', 'name', 'category_id', 'address', 'city', 'maps_url', 'notes', 'photo_path', 'memories', 'invite',
   'priority', 'status', 'planned_date', 'visited_date', 'estimated_budget', 'created_at', 'updated_at',
 ] as const;
 
@@ -33,6 +33,9 @@ export async function migrate(db: Db) {
   if (!columns.some((c) => c.name === 'memories')) {
     await db.execAsync("ALTER TABLE places ADD COLUMN memories TEXT NOT NULL DEFAULT '[]'");
   }
+  if (!columns.some((c) => c.name === 'invite')) {
+    await db.execAsync("ALTER TABLE places ADD COLUMN invite TEXT NOT NULL DEFAULT 'null'");
+  }
   for (const c of CATEGORIES) {
     await db.runAsync('INSERT OR IGNORE INTO categories VALUES (?, ?, ?, ?)', [
       c.id, c.name, c.icon, new Date().toISOString(),
@@ -41,8 +44,8 @@ export async function migrate(db: Db) {
 }
 
 export async function selectPlaces(db: Db): Promise<Place[]> {
-  const rows = await db.getAllAsync<Omit<Place, 'memories'> & { memories: string }>('SELECT * FROM places');
-  return rows.map((r) => ({ ...r, memories: JSON.parse(r.memories || '[]') }));
+  const rows = await db.getAllAsync<Omit<Place, 'memories' | 'invite'> & { memories: string; invite: string }>('SELECT * FROM places');
+  return rows.map((r) => ({ ...r, memories: JSON.parse(r.memories || '[]'), invite: JSON.parse(r.invite || 'null') }));
 }
 
 export async function upsertPlace(db: Db, p: Place) {
@@ -50,7 +53,7 @@ export async function upsertPlace(db: Db, p: Place) {
   await db.runAsync(
     `INSERT INTO places (${COLUMNS.join(', ')}) VALUES (${COLUMNS.map(() => '?').join(', ')})
      ON CONFLICT(id) DO UPDATE SET ${updates}`,
-    COLUMNS.map((c) => (c === 'memories' ? JSON.stringify(p.memories) : p[c])),
+    COLUMNS.map((c) => (c === 'memories' ? JSON.stringify(p.memories) : c === 'invite' ? JSON.stringify(p.invite) : p[c])),
   );
 }
 

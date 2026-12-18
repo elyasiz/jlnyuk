@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Fab } from '../../components/Fab';
 import { PlaceCard } from '../../components/PlaceCard';
 import { colors, Empty, Mascot, SearchBar, T } from '../../components/ui';
-import { queryPlaces, stats } from '../../lib/logic';
+import { pendingInvites, queryPlaces, stats } from '../../lib/logic';
 import { useStore } from '../../lib/store';
 
 // `t` membuat parameter yang sama tetap diterapkan ulang saat ditekan lagi
@@ -13,7 +13,8 @@ const openList = (params: { category?: string; status?: string; q?: string }) =>
   router.navigate({ pathname: '/places', params: { ...params, t: String(Date.now()) } });
 
 export default function Home() {
-  const { places, group, offline } = useStore();
+  const { places, group, offline, nickname } = useStore();
+  const invites = pendingInvites(places, nickname);
   const [text, setText] = useState('');
   const insets = useSafeAreaInsets();
   const s = stats(places);
@@ -45,6 +46,18 @@ export default function Home() {
             </Pressable>
           ))}
         </View>
+
+        {!searching && invites.length > 0 && (
+          <View style={{ backgroundColor: colors.soft, borderRadius: 26, padding: 14, gap: 8 }}>
+            <T semi>💌 Ada ajakan buat kamu!</T>
+            {invites.slice(0, 3).map((p) => (
+              <Pressable key={p.id} accessibilityRole="button" accessibilityLabel={`Ajakan ${p.name}`} onPress={() => router.push({ pathname: '/place/[id]', params: { id: p.id } })} style={{ backgroundColor: '#fff', borderRadius: 18, padding: 12 }}>
+                <T semi numberOfLines={1}>{p.name}</T>
+                <T muted size={13} numberOfLines={1}>{p.invite!.from}: {p.invite!.message || 'Ke sini yuk? 🥺'}</T>
+              </Pressable>
+            ))}
+          </View>
+        )}
 
         <SearchBar value={text} onChangeText={setText} />
 

@@ -37,6 +37,7 @@ export function PlaceCard({ place, actions }: { place: Place; actions?: boolean 
           <View style={styles.badges}>
             <StatusBadge status={place.status} />
             <PriorityBadge priority={place.priority} />
+            {place.invite && place.status === 'want' && <T size={12}>💌</T>}
             {place.memories.length > 0 && <T size={12}>📸 {place.memories.length}</T>}
           </View>
         </View>

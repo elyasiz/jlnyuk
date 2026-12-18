@@ -3,7 +3,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { test } from 'node:test';
 import {
   buildPlace, emptyInput, formatRupiah, normalizeUrl, parseBackup, parseBudget,
-  queryPlaces, setVisited, stats, toInput, validate, type Query,
+  pendingInvites, queryPlaces, reply, setVisited, stats, toInput, validate, type Query,
 } from '../src/lib/logic.ts';
 import { deletePlace, migrate, selectPlaces, upsertPlace, type Db } from '../src/lib/sql.ts';
 
@@ -93,4 +93,19 @@ test('SQLite lama tanpa kolom memories ikut diperbarui', async () => {
   await migrate(db);
   await upsertPlace(db, make('x'));
   assert.deepEqual((await selectPlaces(db))[0].memories, []);
+});
+
+test('ajakan: jawab, ganti jawaban, daftar ajakan baru', () => {
+  const p = make('Pantai', { invite_on: true, invite_from: 'Dina', invite_message: 'Yuk!' });
+  assert.deepEqual(p.invite, { message: 'Yuk!', from: 'Dina', replies: {} });
+  assert.deepEqual(pendingInvites([p], 'dina'), []); // ajakan sendiri
+  assert.equal(pendingInvites([p], 'Rafi').length, 1);
+  const yes = reply(p, 'Rafi', 'yes', new Date());
+  assert.equal(pendingInvites([yes], 'rafi').length, 0);
+  const later = reply(yes, 'rafi', 'later', new Date()); // huruf beda = orang yang sama
+  assert.deepEqual(later.invite!.replies, { rafi: 'later' });
+  const edited = buildPlace({ ...toInput(later), invite_message: 'Besok?' }, later.id, new Date(), later);
+  assert.deepEqual(edited.invite!.replies, { rafi: 'later' }); // edit tidak menghapus jawaban
+  assert.equal(buildPlace({ ...toInput(edited), invite_on: false }, edited.id, new Date(), edited).invite, null);
+  assert.deepEqual(validate({ ...emptyInput(), name: 'x', category_id: 'cafe', invite_on: true }), { invite_from: 'Isi namamu dulu ya.' });
 });

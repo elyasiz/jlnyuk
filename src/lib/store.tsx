@@ -1,11 +1,11 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
-import { buildPlace, MAX_MEMORIES, parseBackup, photosOf, setVisited, type Backup } from './logic';
+import { buildPlace, MAX_MEMORIES, reply, parseBackup, photosOf, setVisited, type Backup } from './logic';
 import { deletePhoto, readPhoto, restorePhoto } from './photos';
 import { rpc, sharingAvailable } from './remote';
 import { normalizeCode, sharedList } from './shared';
 import * as storage from './storage';
-import type { Place, PlaceInput } from './types';
+import type { Answer, Place, PlaceInput } from './types';
 
 interface Store {
   places: Place[];
@@ -16,6 +16,9 @@ interface Store {
   update(id: string, input: PlaceInput): Promise<void>;
   mark(id: string, visited: boolean): Promise<void>;
   setPhoto(id: string, photo_path: string): Promise<void>;
+  nickname: string;
+  setNickname(name: string): Promise<void>;
+  answer(id: string, answer: Answer, name?: string): Promise<void>;
   addMemories(id: string, paths: string[]): Promise<void>;
   removeMemory(id: string, path: string): Promise<void>;
   remove(id: string): Promise<void>;
@@ -41,6 +44,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [error, setError] = useState('');
 
   const [group, setGroup] = useState('');
+  const [nickname, setNick] = useState('');
   const [offline, setOffline] = useState(false);
   // hasil muat yang sudah usang (mis. setelah pindah daftar atau menyimpan) diabaikan
   const version = useRef(0);
@@ -77,6 +81,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     reload();
+    storage.getItem('nickname').then((n) => setNick(n ?? '')).catch(() => {});
   }, [reload]);
 
   // ambil perubahan dari anggota lain
@@ -130,10 +135,18 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       loading,
       error,
       reload,
-      create: (input) => put(buildPlace(input, newId(), new Date())),
+      async create(input) {
+        await put(buildPlace(input, newId(), new Date()));
+        if (input.invite_on) {
+          const n = input.invite_from.trim().slice(0, 24);
+          await storage.setItem('nickname', n);
+          setNick(n);
+        }
+      },
       async update(id, input) {
-        const old = find(id);
+        const old = await latest(id);
         await put(buildPlace(input, id, new Date(), old));
+        if (input.invite_on) await storage.setItem('nickname', input.invite_from.trim().slice(0, 24)).then(() => setNick(input.invite_from.trim().slice(0, 24)));
         if (old.photo_path !== input.photo_path) deletePhoto(old.photo_path);
       },
       async addMemories(id, paths) {
@@ -144,6 +157,17 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         const old = await latest(id);
         await put({ ...old, memories: old.memories.filter((m) => m !== path), updated_at: new Date().toISOString() });
         deletePhoto(path);
+      },
+      nickname,
+      async setNickname(name) {
+        const clean = name.trim().slice(0, 24);
+        await storage.setItem('nickname', clean);
+        setNick(clean);
+      },
+      async answer(id, a, name) {
+        const who = (name ?? nickname).trim().slice(0, 24);
+        if (!who) throw new Error('Isi namamu dulu ya.');
+        await put(reply(await latest(id), who, a, new Date()));
       },
       async setPhoto(id, photo_path) {
         const old = find(id);
@@ -209,7 +233,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       leaveGroup: () => switchTo('', false),
       personalCount: async () => (await storage.loadPlaces()).length,
     };
-  }, [places, loading, error, reload, group, offline]);
+  }, [places, loading, error, reload, group, offline, nickname]);
 
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }

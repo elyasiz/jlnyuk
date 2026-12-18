@@ -1,5 +1,5 @@
 import { CATEGORIES, categoryOf } from './categories.ts';
-import type { Place, PlaceInput, Priority, Status } from './types.ts';
+import type { Answer, Invite, Place, PlaceInput, Priority, Status } from './types.ts';
 
 export type Sort = 'recent' | 'az' | 'priority' | 'planned';
 export interface Query {
@@ -60,13 +60,14 @@ export function parseBudget(raw: string): number | null {
   return NaN;
 }
 
-export type Errors = Partial<Record<'name' | 'category_id' | 'maps_url' | 'budget', string>>;
+export type Errors = Partial<Record<'name' | 'category_id' | 'maps_url' | 'budget' | 'invite_from', string>>;
 
 export function validate(i: PlaceInput): Errors {
   const e: Errors = {};
   if (!i.name.trim()) e.name = 'Place name is required.';
   if (!CATEGORIES.some((c) => c.id === i.category_id)) e.category_id = 'Please choose a category.';
   if (normalizeUrl(i.maps_url) === null) e.maps_url = 'Enter a valid link, e.g. https://maps.app.goo.gl/...';
+  if (i.invite_on && !i.invite_from.trim()) e.invite_from = 'Isi namamu dulu ya.';
   if (Number.isNaN(parseBudget(i.budget))) e.budget = 'Use numbers only, zero or more.';
   return e;
 }
@@ -74,6 +75,7 @@ export function validate(i: PlaceInput): Errors {
 export const emptyInput = (): PlaceInput => ({
   name: '', category_id: '', address: '', city: '', maps_url: '', notes: '',
   photo_path: '', priority: 'Medium', planned_date: '', budget: '',
+  invite_on: false, invite_message: '', invite_from: '',
 });
 
 export const toInput = (p: Place): PlaceInput => ({
@@ -81,6 +83,7 @@ export const toInput = (p: Place): PlaceInput => ({
   maps_url: p.maps_url, notes: p.notes, photo_path: p.photo_path, priority: p.priority,
   planned_date: p.planned_date,
   budget: p.estimated_budget === null ? '' : String(p.estimated_budget),
+  invite_on: !!p.invite, invite_message: p.invite?.message ?? '', invite_from: p.invite?.from ?? '',
 });
 
 /** Membuat Place baru, atau versi terbaru dari `old`. Input harus sudah valid. */
@@ -95,6 +98,9 @@ export function buildPlace(i: PlaceInput, id: string, now: Date, old?: Place): P
     notes: i.notes.trim(),
     photo_path: i.photo_path,
     memories: old?.memories ?? [],
+    invite: i.invite_on
+      ? { message: i.invite_message.trim(), from: i.invite_from.trim(), replies: old?.invite?.replies ?? {} }
+      : null,
     priority: i.priority,
     planned_date: i.planned_date,
     estimated_budget: parseBudget(i.budget),
@@ -142,6 +148,35 @@ export interface Backup {
   photos: Record<string, string>; // photo_path -> base64
 }
 
+export function cleanInvite(v: any): Invite | null {
+  if (!v || typeof v !== 'object' || typeof v.from !== 'string' || !v.from.trim()) return null;
+  const replies: Record<string, Answer> = {};
+  for (const [name, a] of Object.entries(v.replies ?? {})) {
+    if (a === 'yes' || a === 'later') replies[name.slice(0, 40)] = a;
+  }
+  return { message: typeof v.message === 'string' ? v.message : '', from: v.from.trim(), replies };
+}
+
+/** Menyimpan jawaban satu orang. Nama dibandingkan tanpa peduli huruf besar/kecil. */
+export function reply(p: Place, name: string, answer: Answer, now: Date): Place {
+  if (!p.invite) return p;
+  const key = name.trim();
+  const replies = Object.fromEntries(
+    Object.entries(p.invite.replies).filter(([n]) => n.toLowerCase() !== key.toLowerCase()),
+  ) as Record<string, Answer>;
+  replies[key] = answer;
+  return { ...p, invite: { ...p.invite, replies }, updated_at: now.toISOString() };
+}
+
+export const myAnswer = (p: Place, name: string): Answer | undefined =>
+  Object.entries(p.invite?.replies ?? {}).find(([n]) => n.toLowerCase() === name.trim().toLowerCase())?.[1];
+
+/** Ajakan dari orang lain yang belum kamu jawab. */
+export const pendingInvites = (places: Place[], name: string) =>
+  places.filter(
+    (p) => p.invite && p.status === 'want' && p.invite.from.toLowerCase() !== name.trim().toLowerCase() && !myAnswer(p, name),
+  );
+
 /** Merapikan data dari luar (backup atau server). null bila tidak layak. */
 export function cleanPlace(p: any): Place | null {
   if (typeof p?.id !== 'string' || !p.id || typeof p.name !== 'string' || !p.name.trim()) return null;
@@ -156,6 +191,7 @@ export function cleanPlace(p: any): Place | null {
     maps_url: normalizeUrl(str(p.maps_url)) ?? '',
     notes: str(p.notes),
     photo_path: str(p.photo_path),
+    invite: cleanInvite(p.invite),
     memories: Array.isArray(p.memories) ? p.memories.filter((m: unknown) => typeof m === 'string' && m) : [],
     priority: p.priority === 'High' || p.priority === 'Low' ? p.priority : 'Medium',
     status: p.status === 'visited' ? 'visited' : 'want',

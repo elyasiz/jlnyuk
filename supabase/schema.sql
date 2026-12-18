@@ -62,8 +62,11 @@ begin
     select p_code, e->>'id', e from jsonb_array_elements(p_places) e
   on conflict (code, id) do update set
     -- aplikasi versi lama tidak mengirim 'memories': jangan sampai fotonya terhapus
-    data = case when excluded.data ? 'memories' or not old.data ? 'memories' then excluded.data
-                else excluded.data || jsonb_build_object('memories', old.data->'memories') end,
+    data = excluded.data
+           || case when not excluded.data ? 'memories' and old.data ? 'memories'
+                   then jsonb_build_object('memories', old.data->'memories') else '{}'::jsonb end
+           || case when not excluded.data ? 'invite' and old.data ? 'invite'
+                   then jsonb_build_object('invite', old.data->'invite') else '{}'::jsonb end,
     updated_at = now();
   if (select count(*) from public.lm_places where code = p_code) > 2000 then
     raise exception 'GROUP_FULL';

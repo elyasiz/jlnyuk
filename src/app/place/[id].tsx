@@ -2,6 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Linking, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { InviteCard } from '../../components/InviteCard';
 import { Memories } from '../../components/Memories';
 import { Photo } from '../../components/Photo';
 import { Button, colors, Empty, PriorityBadge, StatusBadge, T } from '../../components/ui';
@@ -87,6 +88,8 @@ export default function Detail() {
           <PriorityBadge priority={place.priority} />
         </View>
       </View>
+
+      {place.invite && <InviteCard place={place} />}
 
       {place.maps_url ? (
         <Button title="Open in Google Maps" icon="google-maps" onPress={openMaps} />

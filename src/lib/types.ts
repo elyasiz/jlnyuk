@@ -1,4 +1,10 @@
 export type Priority = 'Low' | 'Medium' | 'High';
+export type Answer = 'yes' | 'later';
+export interface Invite {
+  message: string;
+  from: string;
+  replies: Record<string, Answer>; // nama panggilan -> jawaban
+}
 export type Status = 'want' | 'visited';
 
 export interface Place {
@@ -10,6 +16,7 @@ export interface Place {
   maps_url: string;
   notes: string;
   photo_path: string;
+  invite: Invite | null; // ajakan ke teman
   memories: string[]; // foto kenangan setelah dikunjungi
   priority: Priority;
   status: Status;
@@ -32,4 +39,7 @@ export interface PlaceInput {
   priority: Priority;
   planned_date: string;
   budget: string;
+  invite_on: boolean;
+  invite_message: string;
+  invite_from: string;
 }
