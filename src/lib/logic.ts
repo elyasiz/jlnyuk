@@ -133,7 +133,7 @@ export const setVisited = (p: Place, visited: boolean, now: Date): Place => ({
   updated_at: now.toISOString(),
 });
 
-export const MAX_MEMORIES = 12;
+export const MAX_MEMORIES = 100;
 
 export interface Backup {
   app: 'jalanyuk';
