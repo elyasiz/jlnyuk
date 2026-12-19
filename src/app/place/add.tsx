@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
 import { PlaceForm } from '../../components/PlaceForm';
+import { celebrate } from '../../lib/motion';
 import { emptyInput } from '../../lib/logic';
 import { useStore } from '../../lib/store';
 
@@ -14,6 +15,7 @@ export default function AddPlace() {
       onSubmit={async (input) => {
         await create(input);
         back();
+        celebrate('saved');
       }}
     />
   );

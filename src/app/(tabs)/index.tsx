@@ -1,11 +1,13 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Animated, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Fab } from '../../components/Fab';
 import { PlaceCard } from '../../components/PlaceCard';
-import { colors, Empty, Mascot, SearchBar, T } from '../../components/ui';
+import { Mascot } from '../../components/Cat';
+import { colors, Empty, SearchBar, T } from '../../components/ui';
 import { pendingInvites, queryPlaces, stats } from '../../lib/logic';
+import { native, useReduceMotion } from '../../lib/motion';
 import { useStore } from '../../lib/store';
 
 // `t` membuat parameter yang sama tetap diterapkan ulang saat ditekan lagi
@@ -23,6 +25,7 @@ export default function Home() {
 
   return (
     <View style={{ flex: 1 }}>
+      <PawPrints />
       <ScrollView contentContainerStyle={{ padding: 16, paddingTop: insets.top + 16, paddingBottom: 100, gap: 16 }} keyboardShouldPersistTaps="handled">
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <Cloud top={-6} right={58} size={56} />
@@ -34,7 +37,7 @@ export default function Home() {
               <T muted size={12}>{offline ? 'Offline · showing the last saved shared list' : `Shared list · ${group}`}</T>
             )}
           </View>
-          <Mascot size={72} />
+          <Mascot size={78} idleSleep perk={searching} />
         </View>
 
         <View style={{ flexDirection: 'row', gap: 10 }}>
@@ -82,6 +85,29 @@ function Cloud({ top, right, size }: { top: number; right: number; size: number 
       <View style={{ position: 'absolute', bottom: 0, width: size, height: size * 0.3, borderRadius: size * 0.15, backgroundColor: '#FFFFFF' }} />
       {puff(size * 0.42, size * 0.12, size * 0.08)}
       {puff(size * 0.52, size * 0.38, size * 0.08)}
+    </View>
+  );
+}
+
+/** Jejak kaki samar yang muncul dan menghilang di latar. */
+function PawPrints() {
+  const reduce = useReduceMotion();
+  const a = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (reduce) return;
+    const run = Animated.loop(Animated.sequence([
+      Animated.timing(a, { toValue: 1, duration: 2600, useNativeDriver: native }),
+      Animated.timing(a, { toValue: 0, duration: 2600, useNativeDriver: native }),
+    ]));
+    run.start();
+    return () => run.stop();
+  }, [reduce, a]);
+  const paw = (top: number, left: number, rot: number, delay: number) => (
+    <Animated.Text style={{ position: 'absolute', top, left, fontSize: 26, transform: [{ rotate: `${rot}deg` }], opacity: a.interpolate({ inputRange: [0, 1], outputRange: delay ? [0.05, 0.22] : [0.22, 0.05] }) }}>🐾</Animated.Text>
+  );
+  return (
+    <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}>
+      {paw(330, 24, -20, 0)}{paw(380, 70, 15, 1)}{paw(520, 300, 25, 0)}{paw(470, 330, -10, 1)}
     </View>
   );
 }

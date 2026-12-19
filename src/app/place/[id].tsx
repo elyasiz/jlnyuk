@@ -10,6 +10,7 @@ import { categoryOf } from '../../lib/categories';
 import { confirm, notify } from '../../lib/dialog';
 import { formatDate, formatRupiah } from '../../lib/logic';
 import { deletePhoto, pickPhoto } from '../../lib/photos';
+import { celebrate } from '../../lib/motion';
 import { useStore } from '../../lib/store';
 
 export default function Detail() {
@@ -47,7 +48,11 @@ export default function Detail() {
       visited ? 'The visit date will be cleared.' : "Today will be saved as the visit date.",
       'Yes',
     );
-    if (ok) mark(place.id, !visited).catch(() => notify('Could not save', 'Please try again.'));
+    if (ok) {
+      mark(place.id, !visited)
+        .then(() => !visited && celebrate('visited'))
+        .catch(() => notify('Could not save', 'Please try again.'));
+    }
   };
 
   const onDelete = async () => {

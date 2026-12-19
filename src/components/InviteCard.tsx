@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 import { notify } from '../lib/dialog';
 import { myAnswer } from '../lib/logic';
+import { celebrate } from '../lib/motion';
 import { useStore } from '../lib/store';
 import type { Answer, Place } from '../lib/types';
 import { Button, colors, FONTS, Icon, T } from './ui';
@@ -56,10 +57,10 @@ export function InviteCard({ place }: { place: Place }) {
       {!mine && (
         <View style={{ flexDirection: 'row', gap: 8 }}>
           <View style={{ flex: 1 }}>
-            <Button title="Ayo! 💕" variant={mineAnswer === 'yes' ? 'primary' : 'secondary'} disabled={busy} onPress={() => run((who) => answer(place.id, 'yes', who))} />
+            <Button title="Ayo! 💕" variant={mineAnswer === 'yes' ? 'primary' : 'secondary'} disabled={busy} onPress={() => run(async (who) => { await answer(place.id, 'yes', who); celebrate('love'); })} />
           </View>
           <View style={{ flex: 1 }}>
-            <Button title="Nanti aja deh 🥺" variant={mineAnswer === 'later' ? 'primary' : 'secondary'} disabled={busy} onPress={() => run((who) => answer(place.id, 'later', who))} />
+            <Button title="Nanti aja deh 🥺" variant={mineAnswer === 'later' ? 'primary' : 'secondary'} disabled={busy} onPress={() => run(async (who) => { await answer(place.id, 'later', who); celebrate('sad'); })} />
           </View>
         </View>
       )}
