@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
-import { buildPlace, MAX_MEMORIES, reply, parseBackup, photosOf, setVisited, type Backup } from './logic';
+import { addComment, buildPlace, MAX_MEMORIES, reply, parseBackup, photosOf, setVisited, type Backup } from './logic';
 import { deletePhoto, readPhoto, restorePhoto } from './photos';
 import { rpc, sharingAvailable } from './remote';
 import { normalizeCode, sharedList } from './shared';
@@ -19,6 +19,7 @@ interface Store {
   nickname: string;
   setNickname(name: string): Promise<void>;
   answer(id: string, answer: Answer, name?: string): Promise<void>;
+  comment(id: string, text: string, name?: string): Promise<void>;
   addMemories(id: string, paths: string[]): Promise<void>;
   removeMemory(id: string, path: string): Promise<void>;
   remove(id: string): Promise<void>;
@@ -168,6 +169,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         const who = (name ?? nickname).trim().slice(0, 24);
         if (!who) throw new Error('Isi namamu dulu ya.');
         await put(reply(await latest(id), who, a, new Date()));
+      },
+      async comment(id, text, name) {
+        const who = (name ?? nickname).trim().slice(0, 24);
+        if (!who) throw new Error('Isi namamu dulu ya.');
+        await put(addComment(await latest(id), who, text, newId(), new Date()));
       },
       async setPhoto(id, photo_path) {
         const old = find(id);

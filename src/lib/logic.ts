@@ -1,5 +1,5 @@
 import { CATEGORIES, categoryOf } from './categories.ts';
-import type { Answer, Invite, Place, PlaceInput, Priority, Status } from './types.ts';
+import type { Answer, Comment, Invite, Place, PlaceInput, Priority, Status } from './types.ts';
 
 export type Sort = 'recent' | 'az' | 'priority' | 'planned';
 export interface Query {
@@ -99,7 +99,7 @@ export function buildPlace(i: PlaceInput, id: string, now: Date, old?: Place): P
     photo_path: i.photo_path,
     memories: old?.memories ?? [],
     invite: i.invite_on
-      ? { message: i.invite_message.trim(), from: i.invite_from.trim(), replies: old?.invite?.replies ?? {} }
+      ? { message: i.invite_message.trim(), from: i.invite_from.trim(), replies: old?.invite?.replies ?? {}, comments: old?.invite?.comments ?? [] }
       : null,
     priority: i.priority,
     planned_date: i.planned_date,
@@ -148,13 +148,19 @@ export interface Backup {
   photos: Record<string, string>; // photo_path -> base64
 }
 
+export const MAX_COMMENTS = 100;
+
 export function cleanInvite(v: any): Invite | null {
   if (!v || typeof v !== 'object' || typeof v.from !== 'string' || !v.from.trim()) return null;
   const replies: Record<string, Answer> = {};
   for (const [name, a] of Object.entries(v.replies ?? {})) {
     if (a === 'yes' || a === 'later') replies[name.slice(0, 40)] = a;
   }
-  return { message: typeof v.message === 'string' ? v.message : '', from: v.from.trim(), replies };
+  const comments: Comment[] = (Array.isArray(v.comments) ? v.comments : [])
+    .filter((c: any) => c && typeof c.id === 'string' && typeof c.name === 'string' && typeof c.text === 'string' && c.text.trim())
+    .map((c: any) => ({ id: c.id, name: c.name.slice(0, 40), text: c.text.slice(0, 280), at: typeof c.at === 'string' ? c.at : '' }))
+    .slice(-MAX_COMMENTS);
+  return { message: typeof v.message === 'string' ? v.message : '', from: v.from.trim(), replies, comments };
 }
 
 /** Menyimpan jawaban satu orang. Nama dibandingkan tanpa peduli huruf besar/kecil. */
@@ -166,6 +172,14 @@ export function reply(p: Place, name: string, answer: Answer, now: Date): Place 
   ) as Record<string, Answer>;
   replies[key] = answer;
   return { ...p, invite: { ...p.invite, replies }, updated_at: now.toISOString() };
+}
+
+/** Menambah balasan pesan di akhir percakapan. Teks kosong diabaikan. */
+export function addComment(p: Place, name: string, text: string, id: string, now: Date): Place {
+  const clean = text.trim().slice(0, 140);
+  if (!p.invite || !clean || !name.trim()) return p;
+  const comments = [...p.invite.comments, { id, name: name.trim(), text: clean, at: now.toISOString() }].slice(-MAX_COMMENTS);
+  return { ...p, invite: { ...p.invite, comments }, updated_at: now.toISOString() };
 }
 
 export const myAnswer = (p: Place, name: string): Answer | undefined =>

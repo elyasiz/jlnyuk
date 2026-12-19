@@ -4,6 +4,13 @@ export interface Invite {
   message: string;
   from: string;
   replies: Record<string, Answer>; // nama panggilan -> jawaban
+  comments: Comment[]; // balasan pesan
+}
+export interface Comment {
+  id: string;
+  name: string;
+  text: string;
+  at: string; // ISO
 }
 export type Status = 'want' | 'visited';
 

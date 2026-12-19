@@ -3,7 +3,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { test } from 'node:test';
 import {
   buildPlace, emptyInput, formatRupiah, normalizeUrl, parseBackup, parseBudget,
-  pendingInvites, queryPlaces, reply, setVisited, stats, toInput, validate, type Query,
+  addComment, pendingInvites, queryPlaces, reply, setVisited, stats, toInput, validate, type Query,
 } from '../src/lib/logic.ts';
 import { deletePlace, migrate, selectPlaces, upsertPlace, type Db } from '../src/lib/sql.ts';
 
@@ -97,7 +97,7 @@ test('SQLite lama tanpa kolom memories ikut diperbarui', async () => {
 
 test('ajakan: jawab, ganti jawaban, daftar ajakan baru', () => {
   const p = make('Pantai', { invite_on: true, invite_from: 'Dina', invite_message: 'Yuk!' });
-  assert.deepEqual(p.invite, { message: 'Yuk!', from: 'Dina', replies: {} });
+  assert.deepEqual(p.invite, { message: 'Yuk!', from: 'Dina', replies: {}, comments: [] });
   assert.deepEqual(pendingInvites([p], 'dina'), []); // ajakan sendiri
   assert.equal(pendingInvites([p], 'Rafi').length, 1);
   const yes = reply(p, 'Rafi', 'yes', new Date());
@@ -108,4 +108,15 @@ test('ajakan: jawab, ganti jawaban, daftar ajakan baru', () => {
   assert.deepEqual(edited.invite!.replies, { rafi: 'later' }); // edit tidak menghapus jawaban
   assert.equal(buildPlace({ ...toInput(edited), invite_on: false }, edited.id, new Date(), edited).invite, null);
   assert.deepEqual(validate({ ...emptyInput(), name: 'x', category_id: 'cafe', invite_on: true }), { invite_from: 'Isi namamu dulu ya.' });
+});
+
+test('ajakan: balasan pesan', () => {
+  const p = make('Pantai', { invite_on: true, invite_from: 'Dina' });
+  const a = addComment(p, 'Rafi', '  Boleh, hari apa?  ', 'c1', new Date(2026, 0, 1));
+  const b = addComment(a, 'Dina', 'Sabtu!', 'c2', new Date(2026, 0, 2));
+  assert.deepEqual(b.invite!.comments.map((c) => `${c.name}:${c.text}`), ['Rafi:Boleh, hari apa?', 'Dina:Sabtu!']);
+  assert.equal(addComment(b, 'Rafi', '   ', 'c3', new Date()), b); // kosong diabaikan
+  assert.equal(addComment(make('x'), 'Rafi', 'hi', 'c4', new Date()).invite, null); // tanpa ajakan
+  const edited = buildPlace({ ...toInput(b), invite_message: 'Baru' }, b.id, new Date(), b);
+  assert.equal(edited.invite!.comments.length, 2); // edit tidak menghapus percakapan
 });
